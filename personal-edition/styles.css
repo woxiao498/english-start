@@ -49,6 +49,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .94em; backgro
 .previewbar strong { font-weight: 760; }
 .sample-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .sample-price > * { white-space: nowrap; }
+.rec-action { display: inline-block; margin-top: 6px; font-weight: 700; }
 
 .hero { padding: 26px 0 4px; }
 .eyebrow { margin: 0 0 10px; color: var(--green); font-size: 12px; font-weight: 760; letter-spacing: .17em; }

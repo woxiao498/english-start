@@ -592,39 +592,52 @@
       || mainLessons.find((item) => !course.lessons[item.id]?.complete);
   }
 
+  function examDate(now = Date.now()) {
+    if (now >= Date.parse('2027-01-10T11:00:00+08:00')) return null;
+    const day = 24 * 60 * 60 * 1000;
+    const chinaDate = Math.floor((now + 8 * 60 * 60 * 1000) / day);
+    const days = Date.UTC(2027, 0, 10) / day - chinaDate;
+    const line = el('p', days ? `距 2027 年 3＋证书英语考试还有 ${days} 天。 ` : '英语科今天 09:00–11:00。 ', 'note home-reassurance exam-date');
+    const source = el('a', '考试时间公告');
+    source.href = 'https://szeb.sz.gov.cn/szzkw/qt/tzgg/content/post_13074749.html';
+    line.append(source);
+    return line;
+  }
+
   function home() {
     const dialogueFinished = conversationDone();
     const nextLesson = recommendedLesson();
     const hero = el('section', null, 'home-hero');
     const intro = el('div', null, 'home-intro');
-    heading(null, '3＋证书英语备考', nextLesson
-      ? '先做一组题，找出容易丢分的题型。刚开始学英语，可以从基础课学起。'
-      : '正课已学完。可以按题型查漏，也能从课程目录选做单元加练。', intro);
-    const examStart = button('按题型备考', 'btn primary exam-start', openExamPrep);
-    const reassurance = el('p', '基础课可以点读和点选。备考写作可以自己动笔。', 'note home-reassurance');
-    reassurance.id = 'home-reassurance';
-    if (!nextLesson) {
-      const last = lessons.find((item) => item.id === 'first-conversation');
-      intro.append(actionRow(examStart, button(practiceLabel('review'), 'btn', () => openPractice('review')),
-        button('回练第三课', 'btn', () => openLesson(last, course.lessons[last.id]?.screen === 'done'))));
-    } else {
-      const saved = course.lessons[nextLesson.id];
+    const task = paperMode.nextStudy();
+    const saved = nextLesson && course.lessons[nextLesson.id];
+    const courseFirst = nextLesson && task.kind !== 'timed'
+      && (saved || (task.kind === 'start' && Object.keys(course.lessons).length));
+    heading(null, '3＋证书英语备考', courseFirst ? '按当前进度接着学。' : task.note, intro);
+    const examStart = button('按题型备考', 'btn exam-start', openExamPrep);
+    const controls = [examStart];
+    let primary;
+    let details;
+    if (nextLesson) {
       const start = button(`${saved ? '继续' : '开始'}${nextLesson.number}`, 'btn foundation-start', () => openLesson(nextLesson));
-      const details = el('p', nextLesson.title, 'home-next');
+      details = el('p', nextLesson.title, 'home-next');
       details.id = 'home-next';
       if (saved) {
         const step = screens.indexOf(saved.screen);
         const name = (nextLesson.stepLabels || defaultStepLabels)[step];
         if (name) details.append(el('span', `第 ${step + 1} 步 · ${name}`, 'home-step'));
       }
-      start.setAttribute('aria-describedby', `${details.id} ${reassurance.id}`);
-      intro.append(actionRow(examStart, start), details);
+      start.setAttribute('aria-describedby', details.id);
+      if (courseFirst) primary = start;
+      else controls.unshift(start);
     }
-    const arrow = el('span', '→', 'start-arrow');
-    arrow.setAttribute('aria-hidden', 'true');
-    examStart.append(arrow);
-    intro.append(reassurance);
-    const mistakes = paperMode.mistakeButton();
+    primary ||= button(task.label, 'btn', task.open);
+    primary.classList.add('primary');
+    intro.append(actionRow(primary, ...controls));
+    if (details) intro.append(details);
+    const date = examDate();
+    if (date) intro.append(date);
+    const mistakes = (courseFirst || task.kind !== 'mistakes') && paperMode.mistakeButton();
     if (mistakes) intro.append(actionRow(mistakes));
     hero.append(intro, document.querySelector('#intro-art').content.cloneNode(true));
     card.append(hero);
@@ -651,7 +664,7 @@
         el('p', resume ? '这一轮还没做完 · 选做'
           : words.due ? `有 ${words.due} 个已学词可复习 · 选做` : '只复习学过的词 · 选做', 'note'));
     }
-    if (dialogueFinished && nextLesson) actions(button(practiceLabel('review'), 'btn', () => openPractice('review')), button('回练第三课', 'btn', () => {
+    if (dialogueFinished) actions(button(practiceLabel('review'), 'btn', () => openPractice('review')), button('回练第三课', 'btn', () => {
       const conversation = lessons.find((item) => item.id === 'first-conversation');
       openLesson(conversation, course.lessons[conversation.id].screen === 'done');
     }));
@@ -2041,6 +2054,12 @@
 
   returnHome.addEventListener('click', backToCourse);
   window.addEventListener('pagehide', stopAudio);
-  save();
-  render(false);
+  const linkedLesson = lessons.find(item => location.hash === `#lesson=${item.id}`);
+  if (linkedLesson) {
+    history.replaceState(null, '', location.href.split('#')[0]);
+    openLesson(linkedLesson);
+  } else {
+    save();
+    render(false);
+  }
 })();

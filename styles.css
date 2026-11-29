@@ -55,7 +55,6 @@ html:has(.masthead.is-learning) { scroll-padding-top: 68px; }
 .home-intro h1 { max-width: 10em; font-size: clamp(32px, 5.25vw, 64px); font-weight: 830; line-height: 1.13; text-wrap: balance; }
 .home-intro .lead { margin: 12px 0 19px; font-size: clamp(15px, 1.55vw, 18px); }
 .home-intro .primary:not([data-waiting]) { display: inline-flex; justify-content: center; align-items: center; gap: 11px; }
-.start-arrow { font-size: 1.15em; line-height: 1; }
 .home-intro .primary { min-width: min(160px, 100%); }
 .card .home-next { margin: 9px 0 0; color: var(--muted); font-size: 14px; font-weight: 620; overflow-wrap: anywhere; }
 .card .home-reassurance { margin: 7px 0 0; }
@@ -110,8 +109,9 @@ html:has(.masthead.is-learning) { scroll-padding-top: 68px; }
 .mock-clock { position: sticky; top: 61px; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; margin-bottom: 12px; border: 1px solid #a4bca7; border-radius: 8px; color: var(--green-deep); background: var(--green-light); font-size: 14px; }
 .mock-clock [role='timer'] { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mock-clock [data-ending] { color: #854027; }
-.mock-clock ~ .paper-jumps { top: 107px; }
-.mock-clock ~ .paper-jump-target { scroll-margin-top: 110px; }
+.mock-clock .mock-sheet-jump { min-height: 40px; padding: 5px 11px; }
+.mock-clock ~ .paper-jumps { top: 115px; }
+.mock-clock ~ :is(.paper-jump-target, .paper-sheet) { scroll-margin-top: 120px; }
 .mock-board { margin: 18px 0; padding: clamp(12px, 3vw, 20px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .mock-board h2 { margin: 0; font-size: 19px; }
 .mock-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; min-height: 52px; padding-block: 8px; }

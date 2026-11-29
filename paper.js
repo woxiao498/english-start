@@ -23,8 +23,10 @@ window.PAPER_MODE = (() => {
       summary.score += item.score;
       summary.max += question.points;
       if (item.kind === 'pending') summary.pending += question.points;
+      else if (item.kind === 'blank') summary.blank++;
+      else summary.knownLoss += question.points - item.score;
       return summary;
-    }, { title: section.title, score: 0, max: 0, pending: 0 }));
+    }, { title: section.title, score: 0, max: 0, pending: 0, blank: 0, knownLoss: 0 }));
     return sections.reduce((all, section) => ({ sections, score: all.score + section.score,
       max: all.max + section.max, pending: all.pending + section.pending }), { score: 0, max: 0, pending: 0 });
   }
@@ -152,6 +154,18 @@ window.PAPER_MODE = (() => {
         return label;
       });
     }
+    function writtenInput(question, value, select) {
+      const input = el(question.openEnded || question.rubric ? 'textarea' : 'input');
+      if (input.tagName === 'INPUT') input.type = 'text';
+      else input.rows = 5;
+      input.setAttribute('aria-label', `第 ${question.id} 题答案`);
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.maxLength = 1600;
+      input.value = text(value);
+      input.addEventListener('input', () => select(input.value));
+      return input;
+    }
     const start = (paper) => {
       selected = paper;
       const record = paper.minutes ? latest(paper) : get(paper);
@@ -210,6 +224,7 @@ window.PAPER_MODE = (() => {
       liveClock = clock;
       card.append(bar);
       clockText(clock, get(paper).draft.deadline);
+      return bar;
     }
     function tickMocks() {
       let submitted = false;
@@ -226,24 +241,23 @@ window.PAPER_MODE = (() => {
       enterPaper?.();
       change('mocks');
     }
-    function mockReviewButton() {
-      return button('跨卷复盘', 'btn', () => {
-        enterPaper?.();
-        change('mockReview');
-      });
+    function openMockReview() {
+      enterPaper?.();
+      change('mockReview');
     }
-    function submittedMocks() {
-      const stored = readRecords() || entries;
+    function mockReviewButton() { return button('跨卷复盘', 'btn', openMockReview); }
+    function submittedMocks(stored = readRecords() || entries) {
       return mocks.map(paper => ({ paper, result: attempts(stored[paper.id] || {})[0] }))
         .filter(({ result }) => result).sort((a, b) => (b.result.at || 0) - (a.result.at || 0));
     }
-    function mockMistakes() {
+    function mockMistakes(reports = submittedMocks()) {
       const mistakes = [];
-      for (const { paper, result } of submittedMocks()) {
+      for (const { paper, result } of reports) {
         for (const section of paper.sections) {
           for (const question of section.questions) {
-            const response = result.answers[question.id];
-            if (response === question.answer || !question.options?.some(option => option.id === response)) continue;
+            const mark = scoreQuestion(question, result);
+            if (mark.kind !== 'auto' || mark.score >= question.points) continue;
+            if (question.options && !question.options.some(option => option.id === text(result.answers[question.id]).trim())) continue;
             mistakes.push({ paper, section, question, result, id: `${paper.id}/${question.id}` });
           }
         }
@@ -267,7 +281,7 @@ window.PAPER_MODE = (() => {
       if (control) parent.append(control);
     }
     function showMistakes() {
-      heading('限时模拟考', '重做错题', '逐题重做模考里答错的选择题。确认答案后可以看解析。');
+      heading('限时模拟考', '重做错题', '逐题重做模考中自动判错的选择题和填空题。确认答案后可以看解析。');
       card.setAttribute('aria-label', '重做错题');
       const items = mockMistakes();
       const pending = items.filter(item => !isCorrected(item));
@@ -275,7 +289,7 @@ window.PAPER_MODE = (() => {
       const item = round[0];
       if (!item) {
         if (items.length) card.append(el('p', `已经重做答对 ${items.length - pending.length} 题。\n${pending.length ? `尚有 ${pending.length} 题待复练。` : '这批错题都已复练。'}`, 'paper-text'));
-        else card.append(el('p', '模考交卷后，答错的选择题会出现在这里。', 'note'));
+        else card.append(el('p', '模考交卷后，可以在这里重做自动判错的题。', 'note'));
         if (pending.length) card.append(button('再练剩下的题', 'btn primary', openMistakes));
         card.append(mockReviewButton());
         return;
@@ -295,8 +309,8 @@ window.PAPER_MODE = (() => {
       const skip = button('暂时跳过', 'btn', advance);
       let value;
       const submit = button('确认答案', 'btn primary', () => {
-        if (!value || field.disabled) return;
-        const correct = value === question.answer;
+        if (!value?.trim() || field.disabled) return;
+        const correct = scoreQuestion(question, { answers: { [question.id]: value } }).score === question.points;
         if (correct) {
           const current = latest(paper).last;
           if (current?.at === result.at && current?.answers?.[question.id] === result.answers[question.id]) {
@@ -307,17 +321,25 @@ window.PAPER_MODE = (() => {
         const feedback = el('div', null, 'paper-panel');
         feedback.tabIndex = -1;
         feedback.setAttribute('role', 'status');
-        const answer = question.options.find(option => option.id === question.answer);
+        const answer = question.options?.find(option => option.id === question.answer)?.label ?? question.accepted.join(' / ');
         feedback.append(el('strong', correct ? '这次答对了。' : '这次还没答对。'),
-          el('p', `参考答案：${answer.label}`, 'paper-text'), el('p', question.reference, 'note'));
+          el('p', `参考答案：${answer}`, 'paper-text'), el('p', question.reference, 'note'));
         field.disabled = true;
         footer.before(feedback);
         footer.replaceChildren(button(round.length > 1 ? '下一题' : '看复练小结', 'btn primary', advance));
         feedback.focus();
       });
       submit.disabled = true;
-      field.append(el('legend', `第 ${question.id} 题`), promptNode(question),
-        ...choiceLabels(question, undefined, selected => { value = selected; submit.disabled = false; }));
+      const select = selected => { value = selected; submit.disabled = !selected.trim(); };
+      field.append(el('legend', `第 ${question.id} 题`), promptNode(question));
+      if (question.options) field.append(...choiceLabels(question, undefined, select));
+      else {
+        const input = writtenInput(question, '', select);
+        input.addEventListener('keydown', event => {
+          if (event.key === 'Enter' && !event.isComposing && !submit.disabled) submit.click();
+        });
+        field.append(input);
+      }
       footer.append(submit, skip);
       card.append(field, footer);
     }
@@ -371,6 +393,15 @@ window.PAPER_MODE = (() => {
       info.append(el('h2', `已交 ${reports.length} / ${mocks.length} 套`),
         el('p', `已核对 ${total('checked')} 题 · 未答 ${total('blank')} 题 · 待核对 ${total('pending')} 题`, 'note'));
       card.append(info);
+      const scores = el('details', null, 'paper-panel mock-review-scores');
+      const scoreList = el('ul');
+      for (const { paper, result } of reports) {
+        const summary = summarize(paper, result);
+        const blanks = summary.sections.reduce((sum, section) => sum + section.blank, 0);
+        scoreList.append(el('li', `${paper.title} · ${totalLabel(summary)} · 未答 ${blanks} 题`));
+      }
+      scores.append(el('summary', '各套模考成绩'), scoreList);
+      card.append(scores);
       const details = el('section', null, 'mock-review-types');
       details.append(el('h2', '各题型复盘'));
       for (const group of rows) {
@@ -447,6 +478,34 @@ window.PAPER_MODE = (() => {
         start(paper);
       });
     }
+    function nextStudy() {
+      const stored = readRecords() || entries;
+      const running = mocks.find(({ id }) => stored[id]?.draft?.deadline > Date.now() && !stored[id].last);
+      if (running) return { kind: 'timed', label: `继续${running.title}`, note: '模考计时仍在继续，回到刚才那一部分。', open: () => {
+        enterPaper?.();
+        start(running);
+      } };
+      const diagnostic = window.EXAM_B || a;
+      const practice = stored[diagnostic.id] || {};
+      if (practice.draft) return { kind: 'diagnosis', label: '继续摸底卷', note: '接着答上次的原创 B 卷。', open: () => {
+        latest(diagnostic);
+        enterPaper?.();
+        start(diagnostic);
+      } };
+      const reports = submittedMocks(stored);
+      const remaining = mockMistakes(reports).filter(item => !isCorrected(item)).length;
+      if (remaining) return { kind: 'mistakes', label: `重做错题（${remaining} 题）`, note: '重做上次答错的题，再决定补哪一课。', open: openMistakes };
+      if (reports.length) return { kind: 'review', label: '查看模考复盘', note: '对照几套模考的失分和未答题。', open: openMockReview };
+      if (attempts(practice).length) return { kind: 'diagnosis', label: '查看摸底结果', note: '从这份答卷的失分题选下一项练习。', open: () => {
+        latest(diagnostic);
+        openResults(diagnostic);
+      } };
+      return { kind: 'start', label: '做一套摸底卷', note: '原创 B 卷共 26 题，可跳题，交卷后按失分找练习。', open: () => {
+        latest(diagnostic);
+        enterPaper?.();
+        start(diagnostic);
+      } };
+    }
     function list() {
       heading('整卷作答 · 统一交卷', '试卷', '单独做题只是练习，不计入试卷成绩。这里可以按整卷作答，交卷后再看参考答案。');
       const mixed = el('section', null, 'paper-panel');
@@ -473,7 +532,7 @@ window.PAPER_MODE = (() => {
       let draft = get(paper).draft;
       const section = paper.sections[sectionIndex];
       heading(topics.includes(selected) ? '题型专项' : paperTitle(selected), section.title, '可以跳题和回改。交卷后看解析，同一浏览器可续做。');
-      clockFor(paper);
+      const clock = clockFor(paper);
       const moved = el('p', '', 'gate-note');
       moved.setAttribute('role', 'status');
       moved.hidden = true;
@@ -514,6 +573,13 @@ window.PAPER_MODE = (() => {
         save();
       });
       sheet.append(el('summary', '答题卡：按题号跳转'));
+      if (clock) {
+        clock.lastElementChild.replaceWith(button('答题卡', 'btn mock-sheet-jump', () => {
+          sheet.open = true;
+          sheet.firstElementChild.focus({ preventScroll: true });
+          sheet.scrollIntoView({ block: 'start' });
+        }));
+      }
       const grid = el('div', null, 'paper-sheet-grid');
       selected.sections.forEach((part, i) => part.questions.forEach((q) => {
         const jump = button(questionLabel(q, draft), 'btn', () => {
@@ -581,16 +647,7 @@ window.PAPER_MODE = (() => {
         if (q.options) {
           field.append(...choiceLabels(q, draft.answers?.[q.id], store));
         } else {
-          const input = el(q.openEnded || q.rubric ? 'textarea' : 'input');
-          if (input.tagName === 'INPUT') input.type = 'text';
-          else input.rows = 5;
-          input.setAttribute('aria-label', `第 ${q.id} 题答案`);
-          input.autocomplete = 'off';
-          input.spellcheck = false;
-          input.maxLength = 1600;
-          input.value = text(draft.answers?.[q.id]);
-          input.addEventListener('input', () => store(input.value));
-          field.append(input);
+          field.append(writtenInput(q, draft.answers?.[q.id], store));
         }
         card.append(field);
       }
@@ -685,19 +742,19 @@ window.PAPER_MODE = (() => {
         }
         const report = summarize(selected, last);
         total.textContent = totalLabel(report);
-        const weak = report.sections
-          .map((part, index) => ({ index, lost: part.max - part.score - part.pending }))
-          .filter(part => part.lost > 0).sort((left, right) => right.lost - left.lost);
+        const sections = report.sections.map((part, index) => ({ ...part, index }));
+        const weak = sections.filter(part => part.knownLoss > 0).sort((a, b) => b.knownLoss - a.knownLoss);
+        const targets = weak.length ? weak : sections.filter(part => part.blank > 0);
         priorities.replaceChildren();
-        if (weak.length) {
-          priorities.append(el('strong', '优先回看'), ...weak.slice(0, 3).map(({ index }) =>
+        if (targets.length) {
+          priorities.append(el('strong', weak.length ? '优先回看已答失分' : '回看未答题'), ...targets.slice(0, 3).map(({ index }) =>
             button(report.sections[index].title, 'btn', () => {
               const heading = groupLabels[index];
               heading.parentElement.open = true;
               heading.focus();
             })));
         }
-        priorities.hidden = !weak.length;
+        priorities.hidden = !targets.length;
         const totals = history.map((attempt) => summarize(selected, attempt));
         attemptButtons.forEach((control, i) => { control.textContent = `${attemptLabel(history[i], i)} · ${totalLabel(totals[i])}`; });
         const previous = totals[resultIndex + 1];
@@ -813,6 +870,7 @@ window.PAPER_MODE = (() => {
       show() { ({ list, work, confirm, result, mocks: mockList, mockReview, mistakes: showMistakes })[view](); },
       mockButton() { return mocks.length ? button('进入模拟考', 'btn primary', openMockList) : null; },
       mistakeButton,
+      nextStudy,
       diagnosticButton() { return prepButton(window.EXAM_B || a, '原创 B 卷'); },
       topicButton(paper) { return prepButton(paper, paper.title); },
       startTopic(paper) { enterPaper?.(); start(paper); },

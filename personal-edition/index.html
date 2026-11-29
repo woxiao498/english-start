@@ -20,7 +20,7 @@
         <h1>个人练习包预览</h1>
         <p class="lede">免费试做两张原创校园通知。先找线索，再独立答五道题，最后按错因找到对应的课程。</p>
         <p class="previewbar sample-price"><strong>拟定一次性付费 ¥19.90</strong><span>购买尚未开放</span></p>
-        <p class="lede">练习包计划增加更多原创通知、逐题解析和回课索引，完整交付范围待定。</p>
+        <p class="lede">完整版有 6 组离线练习、12 份原创材料和 30 道独立题，每题配原文依据和解析。</p>
       </section>
 
       <nav class="stepnav" aria-label="三步路径">
@@ -82,7 +82,7 @@
         <ul class="recap" id="recap"></ul>
 
         <div class="note" style="margin-top:18px;">
-          到课程首页打开「课程目录」，按索引里的课号找到要复习的免费课程。
+          点索引里的「打开第几课」，就能回到对应的免费课程。
         </div>
       </section>
     </main>
@@ -440,12 +440,20 @@
 
       /* ---------- 第三步索引 ---------- */
       var recapEl = document.getElementById('recap');
+      var courseIds = {
+        'r-a': 'notice-time', 'r-b': 'notice-place', 'r-c': 'notice-bring',
+        'r-d': 'notice-whole', 'r-e': 'reading-exceptions', 'r-f': 'notice-deadline',
+        'r-g': 'notice-condition', 'r-h': 'rules-who-reading', 'r-i': 'notice-change'
+      };
       recap.forEach(function (row) {
         var li = el('li');
         li.id = row.id;
         li.appendChild(el('span', 'rec-lesson', row.lesson));
         li.appendChild(el('span', 'rec-name', row.title));
         li.appendChild(el('span', 'rec-when', '什么时候回：' + row.cause + '。' + row.when));
+        var jump = el('a', 'rec-action', '打开' + row.lesson);
+        jump.href = '../index.html#lesson=' + courseIds[row.id];
+        li.appendChild(jump);
         recapEl.appendChild(li);
       });
 
