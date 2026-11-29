@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ec">
+  <meta name="description" content="《英语起步》个人练习包预览。免费试做两张原创校园通知，按错因回课。">
+  <title>个人练习包预览 · 英语起步</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="site">
+    <header class="masthead">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">Aa</span><span>英语起步</span></div>
+      <a class="masthead-back" href="../index.html">← 返回课程首页</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>个人练习包预览</h1>
+        <p class="lede">免费试做两张原创校园通知。先找线索，再独立答五道题，最后按错因找到对应的课程。</p>
+        <p class="previewbar sample-price"><strong>拟定一次性付费 ¥19.90</strong><span>购买尚未开放</span></p>
+        <p class="lede">练习包计划增加更多原创通知、逐题解析和回课索引，完整交付范围待定。</p>
+      </section>
+
+      <nav class="stepnav" aria-label="三步路径">
+        <a href="#step1"><span class="k">01</span> 找线索</a>
+        <a href="#step2"><span class="k">02</span> 新通知练习</a>
+        <a href="#step3"><span class="k">03</span> 按错因回课</a>
+      </nav>
+
+      <!-- ============ 第一步 ============ -->
+      <section class="block" id="step1">
+        <h2><span class="n">1</span>先找线索</h2>
+        <p class="sub">先看线索问题，再点通知里能回答它的那一行。点错后会看到那一行实际在讲什么。</p>
+
+        <div class="notice">
+          <p class="notice-kicker">SCHOOL NOTICE · 01</p>
+          <p class="notice-title">Art Room Open Day</p>
+          <p class="notice-hint">一张贴在公告栏上的英文通知。逐行点选，找出每条信息在哪一行。</p>
+          <ol class="notice-lines" id="noticeA"></ol>
+          <p class="gloss"><b>词义提示：</b>pencils 铅笔 · provided 由学校提供 · register 报名 · Grade 10 十年级</p>
+        </div>
+
+        <ul class="clue-tasks" id="clueTasks"></ul>
+
+        <div class="toolbar">
+          <p class="progress-note" id="clueProgress" aria-live="polite">已找到 0 / 4 条线索</p>
+          <button class="btn ghost small" type="button" id="clueReset">重做第一步</button>
+        </div>
+      </section>
+
+      <!-- ============ 第二步 ============ -->
+      <section class="block" id="step2">
+        <h2><span class="n">2</span>换一张新通知，自己答</h2>
+        <p class="sub">这张通知用来独立练习。五道题都能从原文找到依据，答完会看到解析和相关课号。</p>
+
+        <div class="notice">
+          <p class="notice-kicker">SCHOOL NOTICE · 02</p>
+          <p class="notice-title">Library Helper Training</p>
+          <p class="notice-hint">行号只用来对答案，真实通知上没有行号。</p>
+          <ol class="notice-lines" id="noticeB"></ol>
+          <p class="gloss"><b>词义提示：</b>helper 帮手 · training 培训 · student card 学生证 · reading room 阅览室 · sign up 报名 · Grade 11 十一年级</p>
+        </div>
+
+        <div class="questions" id="questions"></div>
+
+        <div class="toolbar">
+          <p class="progress-note" id="qProgress" aria-live="polite">已答 0 / 5 题</p>
+          <button class="btn ghost small" type="button" id="qReset">重做第二步</button>
+        </div>
+      </section>
+
+      <!-- ============ 第三步 ============ -->
+      <section class="block" id="step3">
+        <h2><span class="n">3</span>按具体错因回课</h2>
+        <p class="sub">这一步不评总分。你做错哪一处，就只把那一处对应的课指出来。下面是这次的记录，再往下是完整索引——没错到的错因也列着，方便以后自己查。</p>
+
+        <div class="hits" id="hits" aria-live="polite"></div>
+
+        <h3 style="margin-top:26px;font-size:17px;font-weight:780;">回课索引（对照免费站的课）</h3>
+        <ul class="recap" id="recap"></ul>
+
+        <div class="note" style="margin-top:18px;">
+          到课程首页打开「课程目录」，按索引里的课号找到要复习的免费课程。
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>英语起步 · 个人练习包样章</span>
+      <span><a href="../index.html">返回课程首页</a></span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------- 数据：两张原创通知 ---------- */
+      var noticeA = [
+        { n: 1, en: 'Saturday, 10 a.m. – 12 p.m.' },
+        { n: 2, en: 'Meet outside Room 118, next to the school shop.' },
+        { n: 3, en: 'Bring your own pencils. Paper and paint are provided.' },
+        { n: 4, en: 'Only for Grade 10 students. Write your name at the door.' },
+        { n: 5, en: 'Register in Room 102 by 4 p.m. on Friday.' },
+        { n: 6, en: 'Do not bring food or drinks into the art room.' }
+      ];
+
+      var noticeB = [
+        { n: 1, en: 'Saturday, 9 a.m. – 11 a.m.' },
+        { n: 2, en: 'Meet in the school library, second floor.' },
+        { n: 3, en: 'Bring your student card. The library will lend you a notebook. You do not need to bring a pen.' },
+        { n: 4, en: 'If it rains, meet inside the reading room on the first floor.' },
+        { n: 5, en: 'Sign up at the library desk by 5 p.m. on Thursday.' },
+        { n: 6, en: 'For Grade 11 students only.' }
+      ];
+
+      /* ---------- 第一步：四条线索 ---------- */
+      var clues = [
+        {
+          key: 'time', ask: '活动几点开始？', line: 1,
+          found: '第 1 行：Saturday, 10 a.m. – 12 p.m.，星期六上午十点开始，十二点结束。',
+          wrong: {
+            2: '这一行写的是集合地点，没有时间。',
+            3: '这一行讲要带什么、什么由学校提供，不是时间。',
+            4: '这一行说的是谁能来、进门要做什么。',
+            5: '这一行有 Friday 和 4 p.m.，但那是报名的截止时间，不是活动开始的时间。',
+            6: '这一行是不能做的事，不是时间。'
+          }
+        },
+        {
+          key: 'place', ask: '在哪儿集合？', line: 2,
+          found: '第 2 行：Meet outside Room 118，在 118 室外、学校商店旁边集合。',
+          wrong: {
+            1: '这一行只有日期和两个时间点，不写地点。',
+            3: '这一行讲物品，不写集合地点。',
+            4: '这一行提到 door（门口），但说的是进门时写名字，不是集合地点。',
+            5: 'Room 102 是报名的地方，不是集合的地方。',
+            6: '这一行说不能带什么，不写地点。'
+          }
+        },
+        {
+          key: 'bring', ask: '自己要带什么？', line: 3,
+          found: '第 3 行：Bring your own pencils，铅笔要自己带；纸和颜料由学校提供。',
+          wrong: {
+            1: '这一行是时间，没有物品。',
+            2: '这一行是集合地点。',
+            4: '这一行讲参加资格和进门，不写要带什么。',
+            5: '这一行是报名地点和时间。',
+            6: '这一行说的是不要带的东西，题目问的是自己要带什么。'
+          }
+        },
+        {
+          key: 'deadline', ask: '最迟什么时候报名？', line: 5,
+          found: '第 5 行：Register in Room 102 by 4 p.m. on Friday，最迟星期五下午四点，在 102 室报名。',
+          wrong: {
+            1: '这一行是活动时间，不是报名截止。',
+            2: '这一行是集合地点。',
+            3: '这一行是物品。',
+            4: '这一行是参加资格和进门规则。',
+            6: '这一行是禁止事项。'
+          }
+        }
+      ];
+
+      /* ---------- 第三步：完整回课索引 ---------- */
+      var recap = [
+        { id: 'r-a', cause: '把 a.m. 读成下午，或把结束时间当成开始时间', lesson: '第 4 课', title: '看懂通知里的时间', when: '第 1 行里 9 a.m. 与 11 a.m. 各是什么，先分清开始和结束。' },
+        { id: 'r-b', cause: '地点找错：把报名地点、另一张通知的地点当成集合地点', lesson: '第 5 课', title: '看懂通知里的地点', when: '只认 Meet in / Meet outside 后面的那一个地点。' },
+        { id: 'r-c', cause: '没分清「自己带」和「学校借给你」', lesson: '第 6 课', title: '看懂通知说要带什么', when: 'Bring 后面才是自己带；lend you 后面是学校给。' },
+        { id: 'r-d', cause: '把两张通知的信息混在一起', lesson: '第 7 课', title: '读完一张校园通知', when: '一条一条回到当前这张通知核，不跨材料拼。' },
+        { id: 'r-e', cause: '把 do not need to bring 读成「要带」或「不能带」', lesson: '第 36 课', title: '读懂 not 和例外', when: '先看 not 作用在哪一样东西上，再分「不必」和「不要」。' },
+        { id: 'r-f', cause: '把 by 的截止时间当成活动开始时间', lesson: '第 37 课', title: '看懂截止时间：by 不等于 at', when: 'starts at 是活动开始，by 是最迟什么时候交或报名。' },
+        { id: 'r-g', cause: '漏掉 if 条件，把雨天的安排当成通用安排', lesson: '第 38 课', title: '看懂 if：规则对谁生效', when: '先读 if 后面那个条件，再看条件成立时怎么做。' },
+        { id: 'r-h', cause: '漏读参加对象（only for / for … only）', lesson: '第 69 课', title: '读校园通知：哪条规矩说的是你', when: '先找限定对象的那一句，再判断自己适不适用。' },
+        { id: 'r-i', cause: '通知改了，新安排和旧安排弄反（本页没考，留作下一站）', lesson: '第 39 课', title: '通知改了：新时间和旧时间别弄反', when: 'now 后面是新的，not 后面是取消的。' }
+      ];
+
+      /* ---------- 第二步：五道原创题 ---------- */
+      var questions = [
+        {
+          ask: '这次培训什么时候开始？', tip: '看第 1 行。',
+          opts: [
+            { k: 'A', label: '星期六下午九点', wrong: { why: '第 1 行写的是 9 a.m.，a.m. 是上午；下午要用 p.m.。', recap: 'r-a' } },
+            { k: 'B', label: '星期六上午九点', right: true },
+            { k: 'C', label: '星期四下午五点', wrong: { why: '星期四下午五点是报名的截止时间，不是活动开始的时间。', recap: 'r-f' } },
+            { k: 'D', label: '星期六上午十一点', wrong: { why: '11 a.m. 是结束时间；问开始，要看连字符前那个时间。', recap: 'r-a' } }
+          ],
+          evidence: '第 1 行：Saturday, 9 a.m. – 11 a.m.，星期六上午九点开始、十一点结束。',
+          explain: '通知用「开始 – 结束」两个时间点。问开始，只取 a.m. 前面那个数字和它前面的星期。'
+        },
+        {
+          ask: '自己要带什么？', tip: '看第 3 行。',
+          opts: [
+            { k: 'A', label: '学生证', right: true },
+            { k: 'B', label: '笔记本', wrong: { why: '笔记本在 lend you 后面，是图书馆借给你的，不用自己带。', recap: 'r-c' } },
+            { k: 'C', label: '笔', wrong: { why: '第 3 行写 You do not need to bring a pen：笔不必带，不是必须带。', recap: 'r-e' } },
+            { k: 'D', label: '学生证和笔记本', wrong: { why: '学生证要带；笔记本是 lend you（借给你）的，两样不是都要自己带。', recap: 'r-c' } }
+          ],
+          evidence: '第 3 行：Bring your student card. The library will lend you a notebook. You do not need to bring a pen.',
+          explain: '看 Bring 后面是什么，再看 lend you 和 do not need to bring 各否掉了哪一样。三样东西，只有学生证要自己带。'
+        },
+        {
+          ask: '如果下雨，在哪儿集合？', tip: '看第 2 行和第 4 行。',
+          opts: [
+            { k: 'A', label: '图书馆二楼', wrong: { why: '二楼是没下雨时的集合地点；第 4 行专门写了 if it rains 改去哪里。', recap: 'r-g' } },
+            { k: 'B', label: '一楼阅览室', right: true },
+            { k: 'C', label: '图书馆服务台', wrong: { why: '服务台是第 5 行报名的地方，不是下雨时的集合地点。', recap: 'r-b' } },
+            { k: 'D', label: '学校商店', wrong: { why: '「学校商店」出现在另一张通知（美术室开放日）里，这张通知没有它。', recap: 'r-d' } }
+          ],
+          evidence: '第 4 行：If it rains, meet inside the reading room on the first floor.',
+          explain: '第 2 行给的是通常地点，第 4 行用 if it rains 换了一个临时地点。题目问「如果下雨」，要读条件句里的那一个。'
+        },
+        {
+          ask: '报名最迟什么时候、在哪儿？', tip: '看第 5 行。',
+          opts: [
+            { k: 'A', label: '星期四下午五点，在图书馆服务台', right: true },
+            { k: 'B', label: '星期四下午五点，在图书馆二楼', wrong: { why: '时间对上了；报名地点是第 5 行写的 desk（服务台），二楼是活动集合地点。', recap: 'r-b' } },
+            { k: 'C', label: '星期六上午九点，在图书馆服务台', wrong: { why: '星期六上午九点是活动开始时间，不是报名截止。', recap: 'r-f' } },
+            { k: 'D', label: '星期五下午四点，在 102 室', wrong: { why: '这是另一张通知（美术室开放日）的报名时间和地点，不要跨通知拼。', recap: 'r-d' } }
+          ],
+          evidence: '第 5 行：Sign up at the library desk by 5 p.m. on Thursday.',
+          explain: '先看 at the library desk：报名地点；再看 by 5 p.m. on Thursday：最迟星期四下午五点。by 给的是最迟时间，早一点去报名也可以。'
+        },
+        {
+          ask: '谁能参加这次培训？', tip: '看第 6 行。',
+          opts: [
+            { k: 'A', label: '所有年级的学生', wrong: { why: '第 6 行写 For Grade 11 students only，only 把范围限在十一年级。', recap: 'r-h' } },
+            { k: 'B', label: '十一年级的学生', right: true },
+            { k: 'C', label: '带了学生证的学生', wrong: { why: '学生证是第 3 行要求带的东西，不是参加资格。', recap: 'r-h' } },
+            { k: 'D', label: '新成员', wrong: { why: '「新成员」这个说法来自别的通知，这张通知没有写。', recap: 'r-d' } }
+          ],
+          evidence: '第 6 行：For Grade 11 students only.',
+          explain: 'only 落在哪一项上，限制的就是哪一项。要求带学生证不等于只有带了学生证才能参加。'
+        }
+      ];
+
+      /* ---------- 工具 ---------- */
+      function el(tag, cls, text) {
+        var node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text != null) node.textContent = text;
+        return node;
+      }
+      function lessonLink(recapId, lesson, title) {
+        var a = document.createElement('a');
+        a.href = '#' + recapId;
+        a.textContent = lesson + '《' + title + '》';
+        return a;
+      }
+      function findRecap(id) {
+        for (var i = 0; i < recap.length; i++) if (recap[i].id === id) return recap[i];
+        return null;
+      }
+
+      /* ---------- 第一步渲染 ---------- */
+      var clueDone = {};
+      var clueActive = 0;
+      var clueList = document.getElementById('clueTasks');
+      var clueBar = document.getElementById('clueProgress');
+      var noticeAEl = document.getElementById('noticeA');
+
+      noticeA.forEach(function (line) {
+        var li = el('li');
+        var btn = el('button', 'notice-line');
+        btn.type = 'button';
+        btn.setAttribute('data-line', String(line.n));
+        btn.appendChild(el('span', 'line-num', String(line.n)));
+        btn.appendChild(el('span', 'line-en', line.en));
+        btn.addEventListener('click', function () { pickLine(line.n); });
+        li.appendChild(btn);
+        noticeAEl.appendChild(li);
+      });
+
+      function renderClues() {
+        clueList.textContent = '';
+        clues.forEach(function (clue, index) {
+          var li = el('li', 'clue-task');
+          if (clueDone[clue.key]) li.classList.add('is-done');
+          else if (index === clueActive) li.classList.add('is-active');
+          var ask = el('p', 'clue-ask');
+          ask.appendChild(el('span', 'k', (index + 1) + '. '));
+          ask.appendChild(document.createTextNode(clue.ask));
+          li.appendChild(ask);
+          var state = el('p', 'clue-state', clueDone[clue.key] ? clueDone[clue.key] : (index === clueActive ? '现在轮到这个线索：点通知里能回答它的那一行。' : '还没轮到。'));
+          li.appendChild(state);
+          clueList.appendChild(li);
+        });
+        var doneCount = clues.filter(function (c) { return clueDone[c.key]; }).length;
+        clueBar.textContent = doneCount === clues.length
+          ? '四条线索都找到了。下一步：换一张新通知自己答。'
+          : '已找到 ' + doneCount + ' / ' + clues.length + ' 条线索';
+      }
+
+      function pickLine(n) {
+        var clue = clues[clueActive];
+        if (!clue) {
+          clueBar.textContent = '四条线索都找到了，可以直接去第二步；想重来就点「重做第一步」。';
+          return;
+        }
+        var taskNode = clueList.children[clueActive];
+        var oldWhy = taskNode.querySelector('.clue-why');
+        if (oldWhy) oldWhy.remove();
+        if (n === clue.line) {
+          clueDone[clue.key] = clue.found;
+          noticeAEl.querySelectorAll('.notice-line').forEach(function (b) {
+            if (Number(b.getAttribute('data-line')) === n) b.classList.add('is-found');
+          });
+          var next = clueActive + 1;
+          while (next < clues.length && clueDone[clues[next].key]) next++;
+          clueActive = next < clues.length ? next : clues.length;
+          renderClues();
+        } else {
+          var why = clue.wrong[n] || '这一行回答不了这个问题。';
+          var box = el('p', 'clue-why', '第 ' + n + ' 行：' + why);
+          taskNode.appendChild(box);
+          var all = noticeAEl.querySelectorAll('.notice-line');
+          all.forEach(function (b) { b.classList.remove('is-near'); });
+          all.forEach(function (b) {
+            if (Number(b.getAttribute('data-line')) === n) {
+              b.classList.add('is-near');
+              setTimeout(function () { b.classList.remove('is-near'); }, 1200);
+            }
+          });
+        }
+      }
+
+      document.getElementById('clueReset').addEventListener('click', function () {
+        clueDone = {};
+        clueActive = 0;
+        noticeAEl.querySelectorAll('.notice-line').forEach(function (b) { b.classList.remove('is-found', 'is-near'); });
+        renderClues();
+      });
+      renderClues();
+
+      /* ---------- 第二步渲染 ---------- */
+      var qBox = document.getElementById('questions');
+      var qBar = document.getElementById('qProgress');
+      var hitMap = {};
+
+      function renderQuestions() {
+        qBox.textContent = '';
+        hitMap = {};
+        questions.forEach(function (q, qi) {
+          var card = el('section', 'q');
+          card.setAttribute('aria-labelledby', 'q' + qi);
+          var h = el('h3', null, '第 ' + (qi + 1) + ' 题 · ' + q.ask);
+          h.id = 'q' + qi;
+          card.appendChild(h);
+          card.appendChild(el('p', 'stem', q.tip));
+          var opts = el('div', 'opts');
+          q.opts.forEach(function (o) {
+            var b = el('button', 'opt');
+            b.type = 'button';
+            b.appendChild(el('span', 'k', o.k));
+            b.appendChild(el('span', 'lbl', o.label));
+            b.addEventListener('click', function () {
+              if (card.dataset.answered) return;
+              card.dataset.answered = '1';
+              var fb = el('div', 'fb');
+              fb.setAttribute('role', 'status');
+              if (o.right) {
+                fb.className = 'fb ok';
+                var head = el('span', 'fb-head', '答对了。');
+                fb.appendChild(head);
+                fb.appendChild(document.createTextNode('原文依据：' + q.evidence + ' '));
+                fb.appendChild(document.createTextNode('解析：' + q.explain));
+                b.classList.add('is-right');
+              } else {
+                fb.className = 'fb bad';
+                fb.appendChild(el('span', 'fb-head', '这一项不对。'));
+                fb.appendChild(document.createTextNode(o.wrong.why + ' '));
+                var target = findRecap(o.wrong.recap);
+                if (target) {
+                  fb.appendChild(document.createTextNode('回学：'));
+                  fb.appendChild(lessonLink(target.id, target.lesson, target.title));
+                  fb.appendChild(document.createTextNode('。'));
+                  hitMap[target.id] = true;
+                  var back = el('span', 'back');
+                  back.appendChild(document.createTextNode('原文依据：' + q.evidence));
+                  fb.appendChild(back);
+                }
+                b.classList.add('is-wrong');
+                card.querySelectorAll('.opt').forEach(function (other) {
+                  if (other !== b) other.classList.add('is-dim');
+                });
+                card.querySelectorAll('.opt').forEach(function (other) {
+                  if (other.querySelector('.k').textContent === q.opts.filter(function (x) { return x.right; })[0].k) other.classList.add('is-right');
+                });
+              }
+              card.querySelectorAll('.opt').forEach(function (other) { other.disabled = true; });
+              card.appendChild(fb);
+              updateQBar();
+              renderHits();
+            });
+            opts.appendChild(b);
+          });
+          card.appendChild(opts);
+          qBox.appendChild(card);
+        });
+        updateQBar();
+        renderHits();
+      }
+
+      function answeredCount() {
+        return qBox.querySelectorAll('.q[data-answered]').length;
+      }
+      function updateQBar() {
+        qBar.textContent = '已答 ' + answeredCount() + ' / ' + questions.length + ' 题';
+      }
+
+      function renderHits() {
+        var host = document.getElementById('hits');
+        host.textContent = '';
+        var ids = Object.keys(hitMap);
+        if (!ids.length) {
+          host.appendChild(el('p', 'hits-empty', answeredCount() === questions.length
+            ? '这五题没有出现错项。下面的完整索引仍然留着，以后在别的通知上卡住，可以照它查。'
+            : '还没出现错项。答完或答错后，这里会按你错的那一处列出该回哪一课。'));
+          return;
+        }
+        var list = el('ul', 'hit-list');
+        ids.forEach(function (id) {
+          var item = findRecap(id);
+          if (!item) return;
+          var li = el('li');
+          li.appendChild(el('span', 'hit-where', '这次错在这里：' + item.cause));
+          var back = el('span', 'hit-back');
+          back.appendChild(document.createTextNode('回 '));
+          back.appendChild(lessonLink(item.id, item.lesson, item.title));
+          back.appendChild(document.createTextNode('：' + item.when));
+          li.appendChild(back);
+          list.appendChild(li);
+        });
+        host.appendChild(list);
+      }
+
+      document.getElementById('qReset').addEventListener('click', renderQuestions);
+
+      /* ---------- 第三步索引 ---------- */
+      var recapEl = document.getElementById('recap');
+      recap.forEach(function (row) {
+        var li = el('li');
+        li.id = row.id;
+        li.appendChild(el('span', 'rec-lesson', row.lesson));
+        li.appendChild(el('span', 'rec-name', row.title));
+        li.appendChild(el('span', 'rec-when', '什么时候回：' + row.cause + '。' + row.when));
+        recapEl.appendChild(li);
+      });
+
+      /* ---------- 第二步的通知行（静态显示 + 行号） ---------- */
+      noticeB.forEach(function (line) {
+        var li = el('li');
+        var row = el('div', 'notice-line notice-line--static');
+        row.appendChild(el('span', 'line-num', String(line.n)));
+        row.appendChild(el('span', 'line-en', line.en));
+        li.appendChild(row);
+        document.getElementById('noticeB').appendChild(li);
+      });
+
+      renderQuestions();
+    })();
+  </script>
+</body>
+</html>

@@ -133,6 +133,7 @@ html:has(.masthead.is-learning) { scroll-padding-top: 68px; }
 .exam-diagnostic h2, .exam-diagnostic p { margin: 0; }
 .exam-diagnostic p, .exam-topic-card p { color: var(--muted); }
 .exam-diagnostic .btn { grid-column: 2; grid-row: 1 / 3; }
+.sample-link { display: inline-flex; align-items: center; text-decoration: none; }
 .exam-topic-heading { margin: 25px 0 10px; }
 .exam-topic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .exam-topic-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: start; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }

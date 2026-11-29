@@ -639,6 +639,11 @@
     meter.setAttribute('aria-label', '正课完成进度');
     strip.append(el('p', `已学完 ${learned} / ${mainLessons.length} 课 · 单元加练 ${practiced} / ${unitPractice.length} 节`, 'home-progress'), meter);
     card.append(strip);
+    const sample = el('section', null, 'exam-diagnostic');
+    const sampleLink = el('a', '免费试做样章', 'btn sample-link');
+    sampleLink.href = 'personal-edition/index.html';
+    sample.append(el('h2', '个人练习包预览'), el('p', '两张原创校园通知，做完按错因回课。'), sampleLink);
+    card.append(sample);
     const words = vocab?.status();
     if (words?.learned) {
       const resume = vocabRound && vocabRound.index < vocabRound.tasks.length;
