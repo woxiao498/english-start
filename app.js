@@ -787,6 +787,9 @@
       grammar: '在同一篇短文里补词，或写出括号词的正确形式。',
       sentence: '按中文提示写半句，检查空格两边。',
       email: '写一封约 40 词的邮件，再按要点自查。',
+      'reading-1': '短篇信息题，先定位细节再判断。',
+      'reading-2': '稍长的说明文，练推断和作者意图。',
+      'reading-3': '多段材料，练比较和归纳。',
     };
     for (const topic of examTopics.filter(topic => !topic.clozeSkill)) {
       const section = topic.sections[0];
@@ -804,6 +807,36 @@
         ...clozeTopics.map(topic => paperMode.topicButton(topic)));
       card.append(practice);
     }
+    const highTimed = paperMode.highScoreTimed || [];
+    const highWritten = paperMode.highScoreWritten || [];
+    if (highTimed.length || highWritten.length) {
+      const area = el('section', null, 'course-list');
+      area.append(el('h2', '冲高分专项'),
+        el('p', '限时长文按考试节奏计时，时间到自动交卷；书面题不计时，按建议时长反复练。', 'note'));
+      const groups = [
+        ['限时长文', highTimed, paper => `限时 ${paper.minutes} 分钟 · 开考即计时`],
+        ['书面题', highWritten, paper => `建议 ${paper.suggestedMinutes ?? paper.minutes} 分钟 · 不计时，可反复做`],
+      ];
+      for (const [label, papers, caption] of groups) {
+        if (!papers.length) continue;
+        const group = el('section', null, 'high-score-group');
+        group.append(el('h3', label));
+        const cards = el('div', null, 'high-score-grid');
+        for (const paper of papers) {
+          const item = el('section', null, 'high-score-card');
+          item.append(el('h4', paper.title),
+            el('span', `${paper.sections[0].questions.length} 题`, 'high-score-count'),
+            el('p', caption(paper), 'note'),
+            button(paper.sections[0].questions.length ? `进入这组 · ${paper.title}` : '进入这组', 'btn', () => paperMode.startHighScore(paper)));
+          cards.append(item);
+        }
+        group.append(cards);
+        area.append(group);
+      }
+      area.append(button('查看冲高分专项进度', 'btn', () => { paperMode.openHighScore(); }));
+      card.append(area);
+    }
+
     actions(button('更多点选练习', 'btn', () => { directory = 'choices'; render(true); }),
       button('查看练习成绩', 'btn', () => { directory = 'progress'; render(true); }));
   }

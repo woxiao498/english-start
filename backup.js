@@ -13,6 +13,11 @@ window.STUDY_BACKUP = (() => {
   // Recognize the old paper ID for backup only. No question data ships with this edition.
   const archivedPaper = '2026';
   const mocks = new Set((window.EXAM_MOCKS || []).map(item => item.id));
+  // 冲高分专项：限时长文与模考一样要按时交卷，恢复时不能留下 draft；书面题不限时。
+  const highScoreTimed = (window.EXAM_HIGH_SCORE_READING || []).filter(item => item.minutes);
+  const highScoreWritten = window.EXAM_HIGH_SCORE_WRITTEN || [];
+  const timedIds = new Set([...mocks, ...highScoreTimed.map(item => item.id)]);
+  const highScoreIds = [...highScoreTimed, ...highScoreWritten].map(item => item.id);
   const groups = [course, legacy, review, vocab, papers, scores];
   const has = (object, key) => Object.hasOwn(object, key);
   const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -97,7 +102,7 @@ window.STUDY_BACKUP = (() => {
     const lessonIds = new Set(window.LESSONS.map((lesson) => lesson.id));
     const reviewIds = new Set(window.LEARNED_REVIEW.map((task) => task.reviewId));
     const words = new Map(window.VOCAB_WORDS.map((word) => [word.id, word.variants.length]));
-    const paperIds = new Set(['mixed', window.EXAM_B?.id, archivedPaper, ...(window.EXAM_FOCUS || []).map(item => item.id), ...mocks]);
+    const paperIds = new Set(['mixed', window.EXAM_B?.id, archivedPaper, ...(window.EXAM_FOCUS || []).map(item => item.id), ...mocks, ...highScoreIds]);
     const idsIn = (value, known) => Object.keys(value ?? {}).every((key) => known.has(key));
     ensure(idsIn(records[course]?.lessons, lessonIds) && idsIn(records[vocab]?.introduced, lessonIds)
       && idsIn(records[review], reviewIds) && idsIn(records[papers], paperIds)
@@ -158,7 +163,7 @@ window.STUDY_BACKUP = (() => {
       for (const [id, incoming] of Object.entries(records[papers])) {
         const local = { ...value[id] };
         const archived = id === archivedPaper;
-        const timed = mocks.has(id);
+        const timed = timedIds.has(id);
         const addDraft = !local.draft && Boolean(incoming.draft) && !(timed && (local.last || incoming.last));
         const addHistory = !local.last && !local.past?.length && Boolean(incoming.last || incoming.past?.length);
         if (!addDraft && !addHistory) continue;

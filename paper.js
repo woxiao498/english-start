@@ -88,6 +88,22 @@ window.PAPER_MODE = (() => {
     const topics = window.EXAM_FOCUS || [];
     const clozePractice = new Map(topics.filter(topic => topic.clozeSkill).map(topic => [topic.clozeSkill, topic]));
     const mocks = window.EXAM_MOCKS || [];
+    // 冲高分专项分两类：限时长文真计时（带 minutes），书面题只给建议时长（不带 minutes）。
+    const highScoreTimed = (window.EXAM_HIGH_SCORE_READING || []).filter(paper => paper.minutes);
+    const highScoreWritten = (window.EXAM_HIGH_SCORE_WRITTEN || []).map(paper => ({
+      ...paper,
+      suggestedMinutes: paper.minutes,
+      minutes: undefined,
+    }));
+    const highScore = [...highScoreTimed, ...highScoreWritten];
+    // 所有需要「到时自动交卷」的卷子：模考 + 限时高分专项。
+    const timed = [...mocks, ...highScoreTimed];
+    const inHighScore = (paper) => highScore.includes(paper);
+    const inTimedHighScore = (paper) => highScoreTimed.includes(paper);
+    // 高分验收卷：paper-high-score-mock.js 装入的 mock-06 / 07。
+    const highScoreMockIds = new Set((window.EXAM_HIGH_SCORE_MOCK_META?.numbers || [])
+      .map((number) => `mock-${number}`));
+    const inMockHighScore = (paper) => highScoreMockIds.has(paper.id);
     const formLabel = (paper) => paper === a ? 'A 卷' : 'B 卷';
     const paperTitle = (paper) => paper === a ? `${a.title} · A 卷` : paper.title;
     let selected = null;
@@ -228,10 +244,10 @@ window.PAPER_MODE = (() => {
     }
     function tickMocks() {
       let submitted = false;
-      for (const paper of mocks) {
+      for (const paper of timed) {
         if (get(paper).draft?.deadline <= Date.now() && settleMock(paper, latest(paper))) submitted = true;
       }
-      if (submitted && card.querySelector('.mock-board')) render(false);
+      if (submitted && (card.querySelector('.mock-board') || card.querySelector('.high-score-board'))) render(false);
       if (!liveClock?.isConnected) return;
       const record = get(selected);
       if (record.last) return openResults(selected);
@@ -240,6 +256,44 @@ window.PAPER_MODE = (() => {
     function openMockList() {
       enterPaper?.();
       change('mocks');
+    }
+    function openHighScore() {
+      enterPaper?.();
+      change('highScoreList');
+    }
+    function highScoreCard(paper) {
+      const item = el('section', null, 'high-score-card');
+      const count = questions(paper).length;
+      const time = inTimedHighScore(paper) ? `限时 ${paper.minutes} 分钟` : `建议 ${paper.suggestedMinutes ?? paper.minutes} 分钟`;
+      item.append(el('h3', paper.title), el('p', paper.sections[0].title, 'note'),
+        el('span', `${count} 题 · ${time}`, 'high-score-count'),
+        prepButton(paper, paper.title));
+      return item;
+    }
+    function highScoreList() {
+      const stored = readRecords();
+      for (const paper of highScoreTimed) settleMock(paper, latest(paper, stored));
+      heading('按题型冲高分', '冲高分专项', '限时长文按考试节奏一次做完；书面题不计时，按建议时长反复练，交卷后自己核对评分项。');
+      card.setAttribute('aria-label', '冲高分专项');
+      if (!highScore.length) {
+        card.append(el('p', '这一版没有装入冲高分专项题目。', 'note'));
+      } else {
+        const timedSection = el('section', null, 'high-score-group high-score-board');
+        timedSection.append(el('h2', '限时长文'), el('p', '开考即计时，时间到自动交卷。每组只做一次，之前做错的可以对照解析回头再看。', 'note'));
+        const timedGrid = el('div', null, 'high-score-grid');
+        for (const paper of highScoreTimed) timedGrid.append(highScoreCard(paper));
+        timedSection.append(timedGrid);
+        card.append(timedSection);
+        if (highScoreWritten.length) {
+          const writtenSection = el('section', null, 'high-score-group');
+          writtenSection.append(el('h2', '书面题'), el('p', '不限时，可以反复做。邮件交卷后按评分项自评。', 'note'));
+          const writtenGrid = el('div', null, 'high-score-grid');
+          for (const paper of highScoreWritten) writtenGrid.append(highScoreCard(paper));
+          writtenSection.append(writtenGrid);
+          card.append(writtenSection);
+        }
+      }
+      if (backToPrep) card.append(button('回备考页', 'btn', backToPrep));
     }
     function openMockReview() {
       enterPaper?.();
@@ -449,12 +503,28 @@ window.PAPER_MODE = (() => {
         const record = get(paper);
         const row = el('div', null, 'mock-row');
         const status = record.last ? (record.last.timedOut ? '到时交卷' : '已交卷') : record.draft ? '进行中' : '未使用';
-        row.append(el('strong', paper.title), el('span', status, 'note'));
+        const title = el('strong', paper.title);
+        if (inMockHighScore(paper)) title.append(el('span', '高分验收卷', 'mock-high-score-tag'));
+        row.append(title, el('span', status, 'note'));
         if (record.last) row.append(button(`查看${paper.title}成绩`, 'btn', () => openResults(paper)));
+        else if (inMockHighScore(paper)) {
+          // 高分验收卷可以单独选做，也可以同时有几套在进行中，所以每行各自给入口。
+          row.append(button(`${record.draft ? '继续' : '开始'}${paper.title}`, 'btn', () => {
+            const shared = readRecords();
+            for (const item of timed) settleMock(item, latest(item, shared));
+            if (get(paper).last) return openResults(paper);
+            enterPaper?.();
+            start(paper);
+          }));
+        }
         board.append(row);
       }
       card.append(board);
-      if (next) {
+      if (mocks.some(paper => inMockHighScore(paper))) {
+        card.append(el('p', '「高分验收卷」是两套新的 61 题整卷，建议第一次闭卷、按 120 分钟做完，用来检验节奏和弱项。它不预测考试分数，也不代表正式成绩。', 'note'));
+      }
+      // 推荐按钮只在当前卷没有行内入口时出现，避免同一屏两个同名同动作按钮。
+      if (next && !inMockHighScore(next)) {
         const label = running ? `继续${next.title}` : `开始${next.title}`;
         card.append(button(label, 'btn primary', () => {
           const shared = readRecords();
@@ -463,7 +533,7 @@ window.PAPER_MODE = (() => {
           if (available !== next) return change('mocks');
           start(next);
         }));
-      } else card.append(el('p', '本批新卷已全部交卷。可以查看各套成绩与解析。', 'note mock-finished'));
+      } else if (!next) card.append(el('p', '本批新卷已全部交卷。可以查看各套成绩与解析。', 'note mock-finished'));
       if (mocks.some(paper => attempts(get(paper)).length)) card.append(mockReviewButton());
       appendMistakeButton();
       if (backToPrep) card.append(button('回备考页', 'btn', backToPrep));
@@ -480,8 +550,8 @@ window.PAPER_MODE = (() => {
     }
     function nextStudy() {
       const stored = readRecords() || entries;
-      const running = mocks.find(({ id }) => stored[id]?.draft?.deadline > Date.now() && !stored[id].last);
-      if (running) return { kind: 'timed', label: `继续${running.title}`, note: '模考计时仍在继续，回到刚才那一部分。', open: () => {
+      const running = timed.find(({ id }) => stored[id]?.draft?.deadline > Date.now() && !stored[id].last);
+      if (running) return { kind: 'timed', label: `继续${running.title}`, note: `${inTimedHighScore(running) ? '这组高分长文' : '模考'}计时仍在继续，回到刚才那一部分。`, open: () => {
         enterPaper?.();
         start(running);
       } };
@@ -510,9 +580,15 @@ window.PAPER_MODE = (() => {
       heading('整卷作答 · 统一交卷', '试卷', '单独做题只是练习，不计入试卷成绩。这里可以按整卷作答，交卷后再看参考答案。');
       const mixed = el('section', null, 'paper-panel');
       if (mocks.length) {
-        const timed = el('section', null, 'paper-panel');
-        timed.append(el('h2', '限时模拟考'), el('p', '61 题 · 150 分 · 120 分钟', 'note'), button('进入模拟考', 'btn primary', openMockList));
-        card.append(timed);
+        const mockPanel = el('section', null, 'paper-panel');
+        mockPanel.append(el('h2', '限时模拟考'), el('p', '61 题 · 150 分 · 120 分钟', 'note'), button('进入模拟考', 'btn primary', openMockList));
+        card.append(mockPanel);
+      }
+      if (highScore.length) {
+        const highPanel = el('section', null, 'paper-panel');
+        highPanel.append(el('h2', '冲高分专项'), el('p', '限时长文 6 组按考试节奏计时；书面题 6 组不计时，看建议时长。', 'note'),
+          button('进入冲高分专项', 'btn primary', openHighScore));
+        card.append(highPanel);
       }
       const next = nextForm();
       const anySubmitted = forms.some((paper) => attempts(get(paper)).length);
@@ -597,7 +673,7 @@ window.PAPER_MODE = (() => {
       if (section.passage) {
         const source = el('div', section.passage, 'speech paper-text');
         source.lang = 'en';
-        if (topics.includes(paper) || paper.minutes) {
+        if (section.passage && (topics.includes(paper) || paper.minutes || inHighScore(paper))) {
           const jump = (target) => {
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: 'start' });
@@ -615,7 +691,7 @@ window.PAPER_MODE = (() => {
         const field = el('fieldset', null, 'paper-question');
         field.id = `paper-item-${q.id}`;
         field.tabIndex = -1;
-        if (section.passage && (topics.includes(paper) || paper.minutes)) {
+        if (section.passage && (topics.includes(paper) || paper.minutes || inHighScore(paper))) {
           lastQuestion ||= field;
           field.classList.add('paper-jump-target');
           field.addEventListener('focusin', () => { lastQuestion = field; });
@@ -836,6 +912,12 @@ window.PAPER_MODE = (() => {
         card.append(panel);
       }
       update();
+      if (inHighScore(selected)) {
+        card.append(button('返回冲高分专项', 'btn primary', openHighScore));
+        if (!selected.minutes) card.append(button(get(selected).draft ? '继续这组' : '重做这组（不计时）', 'btn', () => start(selected)));
+        if (backToPrep) card.append(button('回备考页', 'btn', backToPrep));
+        return;
+      }
       if (selected.minutes) {
         card.append(button('返回模拟考', 'btn primary', openMockList), mockReviewButton());
         appendMistakeButton();
@@ -854,21 +936,25 @@ window.PAPER_MODE = (() => {
         card.append(button(get(paper).draft ? '继续这组专项' : '重做这组专项', 'btn', () => start(paper)));
       }
     }
-    if (mocks.length) {
+    if (timed.length) {
       window.setInterval(tickMocks, 1000);
       document.addEventListener('visibilitychange', tickMocks);
       window.addEventListener('storage', event => {
         if (event.key !== key) return;
         const records = readRecords();
-        for (const paper of mocks) latest(paper, records);
+        for (const paper of new Set([...timed, ...highScore])) latest(paper, records);
         tickMocks();
       });
       tickMocks();
     }
     return {
       resetView() { view = 'list'; },
-      show() { ({ list, work, confirm, result, mocks: mockList, mockReview, mistakes: showMistakes })[view](); },
+      show() { ({ list, work, confirm, result, mocks: mockList, highScoreList, mockReview, mistakes: showMistakes })[view](); },
       mockButton() { return mocks.length ? button('进入模拟考', 'btn primary', openMockList) : null; },
+      openHighScore,
+      highScoreTimed,
+      highScoreWritten,
+      startHighScore(paper) { enterPaper?.(); start(paper); },
       mistakeButton,
       nextStudy,
       diagnosticButton() { return prepButton(window.EXAM_B || a, '原创 B 卷'); },

@@ -677,5 +677,16 @@ After we finished [9] (edit) the recording, we sent it to the teacher. The repor
     ]]],
   ]);
 
-  return [first, second, third, fourth, fifth];
+  // 高分验收卷（06、07）由 paper-high-score-mock.js 提供题库，仍走这里的 makePaper，
+  // 以保证题号、分值和选项顺序与 mock-1～05 一致。题库缺失时只保留原有五套。
+  let extra = [];
+  if (typeof window.installHighScoreMocks === 'function') {
+    try {
+      extra = window.installHighScoreMocks(makePaper, positions, clozeSkills);
+    } catch (error) {
+      console.error('高分验收卷未装入', error);
+    }
+  }
+
+  return [first, second, third, fourth, fifth, ...extra];
 })();

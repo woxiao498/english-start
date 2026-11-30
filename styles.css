@@ -141,9 +141,21 @@ html:has(.masthead.is-learning) { scroll-padding-top: 68px; }
 .exam-topic-card p { grid-column: 1 / -1; grid-row: 2; margin: 4px 0 11px; font-size: 14px; }
 .exam-topic-count { grid-column: 2; grid-row: 1; color: var(--green-deep); font-size: 13px; font-weight: 700; }
 .exam-topic-card .btn { grid-column: 1 / -1; justify-self: start; text-align: left; }
+.high-score-group { margin: 22px 0 0; }
+.high-score-group h2 { margin: 0 0 4px; font-size: 19px; }
+.high-score-group > p { margin: 0 0 10px; font-size: 14px; }
+.high-score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.high-score-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: start; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.high-score-card h3, .high-score-card h4 { margin: 0; font-size: 17px; }
+.high-score-card p { grid-column: 1 / -1; grid-row: auto; margin: 4px 0 11px; font-size: 14px; color: var(--muted); }
+.high-score-count { grid-column: 2; grid-row: 1; color: var(--green-deep); font-size: 13px; font-weight: 700; }
+.high-score-card .btn { grid-column: 1 / -1; justify-self: start; text-align: left; }
+.mock-high-score-tag { margin-left: 6px; padding: 1px 7px; border: 1px solid var(--green-deep); border-radius: 999px; color: var(--green-deep); font-size: 12px; font-weight: 700; }
 @media (max-width: 540px) {
-  .exam-diagnostic, .exam-topic-grid { grid-template-columns: 1fr; }
+  .exam-diagnostic, .exam-topic-grid, .high-score-grid { grid-template-columns: 1fr; }
   .exam-diagnostic .btn { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 7px; }
+  .high-score-card p { grid-row: auto; }
+  .high-score-count { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 2px; }
 }
 @media (max-width: 480px) { .study-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card .home-progress { margin: 0; font-size: 13px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
