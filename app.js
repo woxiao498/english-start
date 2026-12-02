@@ -311,6 +311,12 @@
     return ['first-hello', 'ask-name', 'first-conversation'].every((id) => course.lessons[id]?.complete);
   }
 
+  function practiceTitle(set, level) {
+    const title = el('h3', set.label);
+    title.append(el('span', level, 'level-tag'));
+    return title;
+  }
+
   function practiceLabel(mode) {
     const draft = practiceDrafts[mode];
     const set = practiceSets[mode];
@@ -1061,7 +1067,7 @@
     choices.setAttribute('aria-labelledby', choicesTitle.id);
     choices.append(choicesTitle, el('p', '不要求打字，从补全对话开始，也可以挑题型。以下都是原创练习。', 'note'));
     const bridge = el('section', null, 'course-list');
-    const bridgeTitle = el('h3', practiceSets.bridge.title);
+    const bridgeTitle = practiceTitle(practiceSets.bridge, '入门');
     bridgeTitle.id = 'bridge-title';
     bridge.setAttribute('aria-labelledby', bridgeTitle.id);
     bridge.append(bridgeTitle, el('p', '三道原创题，不是真题。先有中文提示，再试着只看英文。', 'note'),
@@ -1069,7 +1075,7 @@
     choices.append(bridge);
 
     const context = el('section', null, 'course-list');
-    const contextTitle = el('h3', practiceSets.context.title);
+    const contextTitle = practiceTitle(practiceSets.context, '入门');
     contextTitle.id = 'context-title';
     context.setAttribute('aria-labelledby', contextTitle.id);
     context.append(contextTitle, el('p', '三道原创题，练在句子里猜词义，不要求拼写。', 'note'),
@@ -1077,7 +1083,7 @@
     choices.append(context);
 
     const reading = el('section', null, 'course-list');
-    const readingTitle = el('h3', practiceSets.reading.title);
+    const readingTitle = practiceTitle(practiceSets.reading, '入门');
     readingTitle.id = 'reading-title';
     reading.setAttribute('aria-labelledby', readingTitle.id);
     reading.append(readingTitle, el('p', '第一次读短文，可以从导学开始。同一标签页刷新后，在这里点「继续」接着做。', 'note'),
@@ -1094,7 +1100,7 @@
     choices.append(reading);
 
     const cloze = el('section', null, 'course-list');
-    const clozeTitle = el('h3', practiceSets.cloze.title);
+    const clozeTitle = practiceTitle(practiceSets.cloze, '入门');
     clozeTitle.id = 'cloze-title';
     cloze.setAttribute('aria-labelledby', clozeTitle.id);
     cloze.append(clozeTitle, el('p', '一篇原创短文，三个空。每空四选一，不用打字。', 'note'),
@@ -1102,7 +1108,7 @@
     choices.append(cloze);
 
     const insert = el('section', null, 'course-list');
-    const insertTitle = el('h3', practiceSets.insert.title);
+    const insertTitle = practiceTitle(practiceSets.insert, '入门');
     insertTitle.id = 'insert-title';
     insert.setAttribute('aria-labelledby', insertTitle.id);
     insert.append(insertTitle, el('p', '原创短文，三个空。练把整句接回文章，不是真题。', 'note'),
@@ -1118,21 +1124,22 @@
     writing.setAttribute('aria-labelledby', writingTitle.id);
     writing.append(writingTitle, el('p', '选做，不影响入门。建议从写一个词，到补半句，再写一封短邮件；不用录音，也不单独考拼写。', 'note'));
     const grammar = el('section', null, 'course-list');
-    const grammarTitle = el('h3', practiceSets.grammar.title);
+    const grammarTitle = practiceTitle(practiceSets.grammar, '书写');
     grammarTitle.id = 'grammar-title';
     grammar.setAttribute('aria-labelledby', grammarTitle.id);
     grammar.append(grammarTitle, el('p', '三处原创书写题，每空写一个词。选做，不影响入门进度。', 'note'),
       button(practiceLabel('grammar'), 'btn', () => openPractice('grammar')));
     writing.append(grammar);
     const completion = el('section', null, 'course-list');
-    completion.append(el('h3', practiceSets.sentence.title), el('p', '三道原创题，按中文提示写出空缺。选做，不影响入门进度。', 'note'),
-      button(practiceLabel('sentence'), 'btn', () => openPractice('sentence')));
-    completion.append(el('p', '第 88–90 课的延伸：识别时间、补地点问句，再核对空后已有的 of。', 'note'),
+    const completionExtra = el('div', null, 'reading-extra');
+    completionExtra.append(el('p', '第 88–90 课的延伸：识别时间、补地点问句，再核对空后已有的 of。', 'note'),
       button(practiceLabel('sentenceBridge'), 'btn', () => openPractice('sentenceBridge')));
+    completion.append(practiceTitle(practiceSets.sentence, '书写'), el('p', '三道原创题，按中文提示写出空缺。选做，不影响入门进度。', 'note'),
+      button(practiceLabel('sentence'), 'btn', () => openPractice('sentence')), completionExtra);
     writing.append(completion);
 
     const email = el('section', null, 'course-list');
-    email.append(el('h3', practiceSets.email.title), el('p', '一封原创短邮件，正文约 40 词。选做，写完自己对照，不自动评分。', 'note'),
+    email.append(practiceTitle(practiceSets.email, '书写'), el('p', '一封原创短邮件，正文约 40 词。选做，写完自己对照，不自动评分。', 'note'),
       button(practiceLabel('email'), 'btn', () => openPractice('email')));
     writing.append(email);
     card.append(writing);
@@ -1339,6 +1346,11 @@
 
   function showChoice(task, { id, nextLabel, backLabel, passed, pass, advance, back, waitingText, onHint }) {
     heading(null, task.title || '换个名字，还认得吗？', task.prompt);
+    const questionHeading = card.querySelector('h1');
+    questionHeading.id = id + '-question-title';
+    const workspace = el('div', null, 'practice-workspace');
+    workspace.setAttribute('aria-labelledby', questionHeading.id);
+    card.append(workspace);
     const evidenceLines = [];
     const evidenceIndexes = [].concat(task.evidence ?? []);
     let passageTitle;
@@ -1375,7 +1387,7 @@
           evidenceLines.push({ paragraph, label });
         }
       });
-      card.append(passage);
+      workspace.append(passage);
     } else if (task.wordLine) {
       const lines = english(el('div', null, 'speech bridge-dialogue'));
       const sentence = el('p', null, 'line-en');
@@ -1386,19 +1398,19 @@
         sentence.append(span);
       });
       lines.append(sentence);
-      card.append(lines);
+      workspace.append(lines);
     } else if (task.dialogueLines) {
       const lines = el('div', null, 'speech bridge-dialogue');
       lines.lang = task.linesLanguage || 'en';
       for (const line of task.dialogueLines) lines.append(wordLine('p', line, 'line-en'));
-      card.append(lines);
+      workspace.append(lines);
     } else if (task.english) {
       const prompt = el('div', null, 'speech');
       prompt.append(wordLine('p', task.english, 'sentence'));
       if (task.englishOptions) {
         prompt.append(soundButton('听对方说', task.english), audioFeedback());
       }
-      card.append(prompt);
+      workspace.append(prompt);
     }
     if (task.glossary?.length) {
       const glossary = el('details', null, 'question-glossary');
@@ -1410,19 +1422,25 @@
         list.append(item);
       }
       glossary.append(list);
-      card.append(glossary);
+      workspace.append(glossary);
     }
     if (task.guide) {
       const guide = el('section', null, 'guided-panel');
       guide.append(el('h2', '带着你找线索', 'study-label'), el('p', task.guide, 'guided-note'));
-      card.append(guide);
+      workspace.append(guide);
     }
     if (task.conditionHelp) {
       const { title, examples, method } = task.conditionHelp;
-      card.append(exampleDetails(title, examples, 'reading-help', method));
+      workspace.append(exampleDetails(title, examples, 'reading-help', method));
     }
+    const answerArea = el('section', null, 'answer-area');
+    const answerTitle = el('h2', '选择一个答案', 'answer-heading');
+    answerTitle.id = id + '-answer-heading';
+    answerArea.setAttribute('aria-labelledby', answerTitle.id);
+    answerArea.append(answerTitle);
     const options = el('div', null, 'options');
     options.setAttribute('role', 'group');
+    options.setAttribute('aria-labelledby', answerTitle.id);
     options.setAttribute('aria-label', task.optionLanguage ? '选择答案' : task.blank !== undefined ? (task.sentenceOptions ? '选择填入空格的整句' : '选择填入空格的词') : task.passage ? '选择阅读答案' : task.wordLine ? '选择画线词的意思' : task.englishOptions ? '选择要说的英语' : '选择句子的意思');
     const note = feedback(`${id}-feedback`);
     const finish = button(nextLabel, 'btn primary', () => {
@@ -1469,8 +1487,8 @@
       tell(note, task.success, 'ok');
     }
 
-    for (const option of task.options) {
-      const control = button(option.label, 'option', () => {
+    for (const [optionIndex, option] of task.options.entries()) {
+      const control = button('', 'option', () => {
         if (passed()) return;
         if (option.id !== task.answer) {
           for (const item of controls.values()) delete item.dataset.result;
@@ -1485,6 +1503,9 @@
         if (focusWasHere) finish.focus();
       });
       if (task.englishOptions || task.optionLanguage === 'en') english(control);
+      const letter = el('span', String.fromCharCode(65 + optionIndex), 'option-letter');
+      letter.setAttribute('aria-hidden', 'true');
+      control.append(letter, el('span', option.label, 'option-text'));
       controls.set(option.id, control);
       options.append(control);
     }
@@ -1492,10 +1513,11 @@
       const toAnswers = button('到答题区', 'btn reading-jump', () => focusReadingTarget(passed() ? finish : options.firstElementChild));
       readingJumps = el('div', null, 'reading-jumps');
       readingJumps.append(button('回看原文', 'btn reading-jump', () => focusReadingTarget(passageTitle)));
-      card.insertBefore(toAnswers, passageTitle.parentElement);
-      card.append(readingJumps);
+      workspace.insertBefore(toAnswers, passageTitle.parentElement);
+      workspace.append(readingJumps);
     }
-    card.append(options, note, gate);
+    answerArea.append(options, note, gate);
+    card.append(answerArea);
     if (backLabel) actions(finish, button(backLabel, 'btn', back));
     else actions(finish);
     showResult();
@@ -1507,7 +1529,7 @@
     return notice;
   }
 
-  function writingGuide(mode, draft) {
+  function writingGuide(mode, draft, host = card) {
     const guide = window.WRITING_GUIDES[mode];
     const section = el('details', null, 'writing-guide');
     section.open = draft.guideOpen ?? (draft.index === 0 && !draft.typed);
@@ -1520,13 +1542,15 @@
       list.append(row);
     }
     section.append(list, el('p', guide.bridge));
-    card.append(section);
+    host.append(section);
   }
 
   function showSentenceWriting(set, task, draft) {
     const mode = set.guide || 'sentence';
     heading(null, `第 ${draft.index + 1} 题：补全句子`, '根据中文提示，只写空格里的部分。');
-    writingGuide(mode, draft);
+    const workspace = el('div', null, 'practice-workspace');
+    card.append(workspace);
+    writingGuide(mode, draft, workspace);
     const prompt = el('div', null, 'speech bridge-dialogue');
     const sentence = english(el('p', null, 'line-en'));
     const [before, after] = task.line.split('____');
@@ -1534,7 +1558,7 @@
     blank.dataset.current = '';
     sentence.append(before, blank, after);
     prompt.append(sentence, el('p', `中文提示：${task.chinese}`, 'note'));
-    card.append(prompt);
+    workspace.append(prompt);
 
     const form = el('form', null, 'written-form');
     const label = el('label', '写下空格里的英语');
@@ -1607,12 +1631,16 @@
     });
     form.append(draftNotice(), label, input, note, compare, check, reference, selfCheck, next);
     input.setAttribute('aria-describedby', `written-draft-notice ${note.id}`);
-    card.append(form);
+    const answerArea = el('section', null, 'answer-area');
+    answerArea.append(form);
+    card.append(answerArea);
   }
 
   function showGrammar(set, task, draft) {
     heading(null, `第 ${draft.index + 1} 空：写一个词`, task.prompt);
-    writingGuide('grammar', draft);
+    const workspace = el('div', null, 'practice-workspace');
+    card.append(workspace);
+    writingGuide('grammar', draft, workspace);
     const passage = english(el('section', null, 'speech bridge-dialogue reading-passage'));
     passage.append(el('h2', set.passage.title));
     let current;
@@ -1626,7 +1654,7 @@
       row.append(before, slot, completed ? after.replace(/^ \([^)]*\)/, '') : after);
       passage.append(row);
     }
-    card.append(passage);
+    workspace.append(passage);
 
     const form = el('form', null, 'written-form');
     const label = el('label', '写下你的答案（一个英语单词）');
@@ -1687,7 +1715,9 @@
     });
     form.append(draftNotice(), label, input, note, entryHint, check, next);
     input.setAttribute('aria-describedby', `written-draft-notice ${entryHint.id} ${note.id}`);
-    card.append(form);
+    const answerArea = el('section', null, 'answer-area');
+    answerArea.append(form);
+    card.append(answerArea);
   }
 
   function showEmail(task, draft) {
