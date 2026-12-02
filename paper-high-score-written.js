@@ -224,5 +224,65 @@ The library also holds a free class [10] the first Sunday of every month, when a
       ]),
   ]);
 
-  return [grammarOne, grammarTwo, sentenceOne, sentenceTwo, emailOne, emailTwo];
+  const grammarThree = paper('grammar-3', '高分书面 · 篇章语法填空（三）', 10, 'grammar', '篇章语法填空 · 录制语音导览', [
+    gap(1, true, 'visited', [], 'Last Friday 指已过去的时间，visit 加 -ed。', [
+      { answer: 'have visited', why: '这里给出了明确的过去时间，叙述用一般过去时。' },
+    ]),
+    gap(2, true, 'volunteers', [], 'five 后用可数名词复数 volunteers。', [
+      { answer: 'volunteer', why: '人数是五人，不用单数。' },
+    ]),
+    gap(3, true, 'quietly', [], '修饰动词 speak，用副词 quietly。', [
+      { answer: 'quiet', why: 'quiet 是形容词，这里说明怎么说话。' },
+    ]),
+    gap(4, false, 'that', ['which'], '先行词 a map 指物，关系词在从句中作 showed 的主语，可用 that 或 which。', [
+      { answer: 'where', why: 'where 充当地点状语，这里从句缺主语。' },
+    ]),
+    gap(5, true, 'to explain', [], 'ask somebody to do something，表示请某人做某事。', [
+      { answer: 'explaining', why: 'asked me 后需要不定式说明老师的要求。' },
+    ]),
+    gap(6, false, 'Although', ['Though', 'Even though', 'While'], '制作小组觉得清楚，访客却没听明白。Although、Though 和 Even though 表让步，While 也能连接这里的看法对比。', [
+      { answer: 'Because', why: '两边的体验形成对比，前面的清楚不是访客听不懂的原因。' },
+    ]),
+    gap(7, true, 'shorter', [], 'than before 提示比较，用 short 的比较级 shorter。', [
+      { answer: 'shortest', why: '这里只比较修改前后两版。' },
+    ]),
+    gap(8, true, 'were tested', ['had been tested', 'got tested'], '录音文件接受测试，files 是复数。were tested 最直接；had been tested 强调在开馆前就测完。got tested 可用于较口语的表达。', [
+      { answer: 'was tested', why: 'files 是复数，不能用 was。' },
+    ]),
+    gap(9, false, 'in', [], 'in charge of 是固定短语，表示负责。', [
+      { answer: 'on', why: 'on 可以与 duty 连用，但不能替代 in charge of 中的 in。' },
+    ]),
+    gap(10, true, 'listening', [], 'look forward to 中的 to 是介词，后接 listening。空后的 to their suggestions 属于 listen to 的搭配。', [
+      { answer: 'listen', why: 'look forward to 后接名词或动词的 -ing 形式。' },
+    ]),
+  ], markers(`
+Last Friday our class [1] (visit) a small transport museum. Five [2] (volunteer) from the class signed up to make an audio guide. We were asked to speak [3] (quiet) in the recording room so that people in the next room could concentrate.
+
+The first guide used a map [4] showed how passengers used to buy a ticket. Our teacher asked me [5] (explain) what the numbers on an old ticket meant. [6] the first version sounded clear to us, two visitors said that they could not follow the order of the steps.
+
+We changed the order and made each recording [7] (short) than before. Before the museum opened on Monday, the files [8] (test) on two different phones. At present, each student is [9] charge of checking one recording after any change. We look forward to [10] (listen) to more visitors’ suggestions this week.`));
+
+  const sentenceThree = paper('sentence-3', '高分书面 · 完成句子（三）', 9, 'sentence', '完成句子 · 实习前的准备', [
+    sentence(1, 'Before you leave, please check ____.（所有的窗户是否都关好了）', [
+      'whether all the windows are closed', 'if all the windows are closed',
+      'whether all the windows have been closed', 'if all the windows have been closed',
+      'that all the windows are closed', 'that all the windows have been closed',
+    ], 'check whether/if all the windows are closed。宾语从句用陈述语序。这里 check that 也可表达检查并确认关窗。'),
+    sentence(2, 'We ____ as soon as the new dates are confirmed.（会通知你）', [
+      'will let you know', 'will inform you', 'will notify you', 'will tell you',
+    ], 'will let you know。主句可用 will；as soon as 引出的时间从句用一般现在时表将来。只写 let you know 时要注意本句主句还缺将来表达。'),
+    sentence(3, 'There is ____ in the waiting room.（足够两个人坐的地方）', [
+      'enough room for two people to sit', 'enough space for two people to sit',
+      'enough room for two people to sit down', 'enough space for two people to sit down',
+    ], 'enough room for two people to sit。enough 放在名词前，for two people to sit 说明空间用途；room 和 space 在这里均表示空间。'),
+    sentence(4, 'I ____ the instructions twice before I tried the machine.（已经把说明读了两遍）', [
+      'had already read', 'had read', 'read',
+    ], 'had already read。before I tried 给出过去参照点，过去完成时强调在那之前已读过。before 也能明确两个动作的先后，一般过去式 read 可以接受。空外已有 twice。'),
+    sentence(5, 'The instructor showed us ____.（怎样安全地使用这台机器）', [
+      'how to use this machine safely', 'how to operate this machine safely',
+      'how we could use this machine safely', 'how we could operate this machine safely',
+    ], 'how to use this machine safely。show somebody how to do 表示示范；用 how 加陈述语序也可，safely 修饰使用动作。'),
+  ]);
+
+  return [grammarOne, grammarTwo, sentenceOne, sentenceTwo, emailOne, emailTwo, grammarThree, sentenceThree];
 })();

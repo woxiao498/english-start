@@ -641,8 +641,6 @@
     if (mistakes) intro.append(actionRow(mistakes));
     hero.append(intro, document.querySelector('#intro-art').content.cloneNode(true));
     card.append(hero);
-    studyNav(true);
-
     const learned = mainLessons.filter((item) => course.lessons[item.id]?.complete).length;
     const practiced = unitPractice.filter((item) => course.lessons[item.id]?.complete).length;
     const strip = el('div', null, 'home-progress-strip');
@@ -652,22 +650,23 @@
     meter.setAttribute('aria-label', '正课完成进度');
     strip.append(el('p', `已学完 ${learned} / ${mainLessons.length} 课 · 单元加练 ${practiced} / ${unitPractice.length} 节`, 'home-progress'), meter);
     card.append(strip);
-    const sample = el('section', null, 'exam-diagnostic');
-    const sampleLink = el('a', '免费试做样章', 'btn sample-link');
-    sampleLink.href = 'personal-edition/index.html';
-    sample.append(el('h2', '个人练习包预览'), el('p', '两张原创校园通知，做完按错因回课。'), sampleLink);
-    card.append(sample);
+    studyNav(true);
+
+    const review = el('details', null, 'practice-group home-review');
+    review.append(el('summary', '复习已学内容'));
     const words = vocab?.status();
     if (words?.learned) {
       const resume = vocabRound && vocabRound.index < vocabRound.tasks.length;
-      actions(button(resume ? '继续词汇复习' : '复习几个词', 'btn', openVocab),
+      review.append(actionRow(button(resume ? '继续词汇复习' : '复习几个词', 'btn', openVocab),
         el('p', resume ? '这一轮还没做完 · 选做'
-          : words.due ? `有 ${words.due} 个已学词可复习 · 选做` : '只复习学过的词 · 选做', 'note'));
+          : words.due ? `有 ${words.due} 个已学词可复习 · 选做` : '只复习学过的词 · 选做', 'note')));
     }
-    if (dialogueFinished) actions(button(practiceLabel('review'), 'btn', () => openPractice('review')), button('回练第三课', 'btn', () => {
+    if (dialogueFinished) review.append(actionRow(button(practiceLabel('review'), 'btn', () => openPractice('review')), button('回练第三课', 'btn', () => {
       const conversation = lessons.find((item) => item.id === 'first-conversation');
       openLesson(conversation, course.lessons[conversation.id].screen === 'done');
-    }));
+    })));
+    if (eligibleReviewTasks('learnedReview').length) review.append(actionRow(button('按学过的内容练', 'btn', () => openPractice('learnedReview'))));
+    if (eligibleNoticeTasks().length) review.append(actionRow(button(practiceLabel('noticeReview'), 'btn', () => openPractice('noticeReview'))));
 
     const list = el('section', null, 'course-list home-lessons');
     const title = el('h2', '先从这三小课起步');
@@ -675,10 +674,12 @@
     list.setAttribute('aria-labelledby', title.id);
     list.append(title, lessonRows(lessons.slice(0, 3)));
     card.append(list);
-    if (eligibleReviewTasks('learnedReview').length) actions(button('按学过的内容练', 'btn', () => openPractice('learnedReview')),
-      el('p', '只练已完成的课，每轮最多三题。', 'note'));
-    if (eligibleNoticeTasks().length) actions(button(practiceLabel('noticeReview'), 'btn', () => openPractice('noticeReview')),
-      el('p', '按你学完的通知课选题，最多三题。', 'note'));
+    if (review.childElementCount > 1) card.append(review);
+    const sampleLink = el('a', '免费试做样章', 'sample-link');
+    sampleLink.href = 'personal-edition/index.html';
+    const sample = el('p', '个人练习包 · ', 'home-sample');
+    sample.append(sampleLink);
+    card.append(sample);
   }
 
   function lessonRows(items) {
@@ -765,78 +766,45 @@
   }
 
   function showExamPrep() {
-    heading('广东中职 3＋证书', '按题型备考', '做题看失分，回课补方法，再换一组同类题。');
+    heading(null, '按题型备考', '先摸底找弱项，再练专项或做一套限时卷。');
     card.setAttribute('aria-label', '按题型备考');
-    const mock = paperMode.mockButton?.();
-    if (mock) {
-      const simulation = el('section', null, 'exam-diagnostic exam-simulation');
-      simulation.append(el('h2', '限时模拟考'), el('p', '61 题 · 150 分 · 120 分钟。每套题目独立。'), mock);
-      card.append(simulation);
-    }
-    const diagnostic = el('section', null, 'exam-diagnostic');
-    const start = paperMode.diagnosticButton();
-    start.classList.add('primary');
-    diagnostic.append(el('h2', '先做诊断卷'), el('p', '原创 B 卷覆盖各题型，共 26 题。交卷后可以按失分回课。'), start);
-    card.append(diagnostic);
-
-    const headingTopics = el('h2', '直接练薄弱题型', 'exam-topic-heading');
-    const grid = el('div', null, 'exam-topic-grid');
-    const descriptions = {
-      cloze: '读完整故事，练搭配、转折和后文线索。',
-      insert: '用指代和段落关系，把五个句子放回去。',
-      grammar: '在同一篇短文里补词，或写出括号词的正确形式。',
-      sentence: '按中文提示写半句，检查空格两边。',
-      email: '写一封约 40 词的邮件，再按要点自查。',
-      'reading-1': '短篇信息题，先定位细节再判断。',
-      'reading-2': '稍长的说明文，练推断和作者意图。',
-      'reading-3': '多段材料，练比较和归纳。',
+    const routes = el('div', null, 'exam-routes');
+    const addRoute = (title, text, control) => {
+      const route = el('section', null, 'exam-route');
+      const description = el('div');
+      description.append(el('h2', title), el('p', text));
+      route.append(description, control);
+      routes.append(route);
     };
-    for (const topic of examTopics.filter(topic => !topic.clozeSkill)) {
-      const section = topic.sections[0];
-      const item = el('section', null, 'exam-topic-card');
-      const title = el('h3', topic.title);
-      const link = paperMode.topicButton(topic);
-      item.append(title, el('p', descriptions[section.id]), el('span', `${section.questions.length} 题`, 'exam-topic-count'), link);
-      grid.append(item);
+    const start = paperMode.diagnosticButton(true);
+    start.classList.add('primary');
+    addRoute('摸底诊断', '26 题 · 按失分回课', start);
+    const advanced = [...paperMode.highScoreTimed, ...paperMode.highScoreWritten];
+    if (advanced.length) {
+      const count = advanced.reduce((sum, paper) => sum + paper.sections[0].questions.length, 0);
+      addRoute('冲高分专项', `${advanced.length} 组 · ${count} 题`, button('选题型', 'btn', paperMode.openHighScore));
     }
-    card.append(headingTopics, grid);
-    const clozeTopics = examTopics.filter(topic => topic.clozeSkill);
-    if (clozeTopics.length) {
-      const practice = el('section', null, 'course-list');
-      practice.append(el('h2', '按考点练完形'), el('p', '每组 3 空。先做题，交卷后对照解析找线索。', 'note'),
-        ...clozeTopics.map(topic => paperMode.topicButton(topic)));
-      card.append(practice);
+    const mock = paperMode.mockButton();
+    if (mock) {
+      mock.classList.remove('primary');
+      addRoute('限时模拟考', `${window.EXAM_MOCKS.length} 套 · 每套 120 分钟`, mock);
     }
-    const highTimed = paperMode.highScoreTimed || [];
-    const highWritten = paperMode.highScoreWritten || [];
-    if (highTimed.length || highWritten.length) {
-      const area = el('section', null, 'course-list');
-      area.append(el('h2', '冲高分专项'),
-        el('p', '限时长文按考试节奏计时，时间到自动交卷；书面题不计时，按建议时长反复练。', 'note'));
-      const groups = [
-        ['限时长文', highTimed, paper => `限时 ${paper.minutes} 分钟 · 开考即计时`],
-        ['书面题', highWritten, paper => `建议 ${paper.suggestedMinutes ?? paper.minutes} 分钟 · 不计时，可反复做`],
-      ];
-      for (const [label, papers, caption] of groups) {
-        if (!papers.length) continue;
-        const group = el('section', null, 'high-score-group');
-        group.append(el('h3', label));
-        const cards = el('div', null, 'high-score-grid');
-        for (const paper of papers) {
-          const item = el('section', null, 'high-score-card');
-          item.append(el('h4', paper.title),
-            el('span', `${paper.sections[0].questions.length} 题`, 'high-score-count'),
-            el('p', caption(paper), 'note'),
-            button(paper.sections[0].questions.length ? `进入这组 · ${paper.title}` : '进入这组', 'btn', () => paperMode.startHighScore(paper)));
-          cards.append(item);
-        }
-        group.append(cards);
-        area.append(group);
-      }
-      area.append(button('查看冲高分专项进度', 'btn', () => { paperMode.openHighScore(); }));
-      card.append(area);
-    }
+    card.append(routes);
 
+    if (examTopics.length) {
+      const basic = el('details', null, 'practice-group exam-basics');
+      basic.append(el('summary', `基础题型与完形复练 · ${examTopics.length} 组`));
+      const list = el('ul', null, 'practice-rows');
+      for (const topic of examTopics) {
+        const row = el('li', null, 'practice-row');
+        const name = el('div');
+        name.append(el('strong', topic.title), el('span', `${topic.sections[0].questions.length} 题`, 'practice-meta'));
+        row.append(name, paperMode.topicButton(topic, true));
+        list.append(row);
+      }
+      basic.append(list);
+      card.append(basic);
+    }
     actions(button('更多点选练习', 'btn', () => { directory = 'choices'; render(true); }),
       button('查看练习成绩', 'btn', () => { directory = 'progress'; render(true); }));
   }

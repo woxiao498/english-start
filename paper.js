@@ -96,6 +96,7 @@ window.PAPER_MODE = (() => {
       minutes: undefined,
     }));
     const highScore = [...highScoreTimed, ...highScoreWritten];
+    const highScoreType = paper => paper.sections[0].id.replace(/^reading-\d+$/, 'reading');
     // 所有需要「到时自动交卷」的卷子：模考 + 限时高分专项。
     const timed = [...mocks, ...highScoreTimed];
     const inHighScore = (paper) => highScore.includes(paper);
@@ -108,6 +109,7 @@ window.PAPER_MODE = (() => {
     const paperTitle = (paper) => paper === a ? `${a.title} · A 卷` : paper.title;
     let selected = null;
     let view = 'list';
+    let expandedTopic = null;
     let sectionIndex = 0;
     let resultIndex = 0;
     let liveClock = null;
@@ -258,41 +260,47 @@ window.PAPER_MODE = (() => {
       change('mocks');
     }
     function openHighScore() {
+      if (view === 'result' && inHighScore(selected)) expandedTopic = highScoreType(selected);
       enterPaper?.();
       change('highScoreList');
-    }
-    function highScoreCard(paper) {
-      const item = el('section', null, 'high-score-card');
-      const count = questions(paper).length;
-      const time = inTimedHighScore(paper) ? `限时 ${paper.minutes} 分钟` : `建议 ${paper.suggestedMinutes ?? paper.minutes} 分钟`;
-      item.append(el('h3', paper.title), el('p', paper.sections[0].title, 'note'),
-        el('span', `${count} 题 · ${time}`, 'high-score-count'),
-        prepButton(paper, paper.title));
-      return item;
     }
     function highScoreList() {
       const stored = readRecords();
       for (const paper of highScoreTimed) settleMock(paper, latest(paper, stored));
-      heading('按题型冲高分', '冲高分专项', '限时长文按考试节奏一次做完；书面题不计时，按建议时长反复练，交卷后自己核对评分项。');
+      heading(null, '冲高分专项', '按题型展开。限时组开始即计时，到时自动交卷。书面题可反复练。');
       card.setAttribute('aria-label', '冲高分专项');
-      if (!highScore.length) {
-        card.append(el('p', '这一版没有装入冲高分专项题目。', 'note'));
-      } else {
-        const timedSection = el('section', null, 'high-score-group high-score-board');
-        timedSection.append(el('h2', '限时长文'), el('p', '开考即计时，时间到自动交卷。每组只做一次，之前做错的可以对照解析回头再看。', 'note'));
-        const timedGrid = el('div', null, 'high-score-grid');
-        for (const paper of highScoreTimed) timedGrid.append(highScoreCard(paper));
-        timedSection.append(timedGrid);
-        card.append(timedSection);
-        if (highScoreWritten.length) {
-          const writtenSection = el('section', null, 'high-score-group');
-          writtenSection.append(el('h2', '书面题'), el('p', '不限时，可以反复做。邮件交卷后按评分项自评。', 'note'));
-          const writtenGrid = el('div', null, 'high-score-grid');
-          for (const paper of highScoreWritten) writtenGrid.append(highScoreCard(paper));
-          writtenSection.append(writtenGrid);
-          card.append(writtenSection);
+      const board = el('div', null, 'high-score-board');
+      const types = [['reading', '阅读理解'], ['cloze', '完形填空'], ['insert', '短文选句'],
+        ['grammar', '篇章语法填空'], ['sentence', '完成句子'], ['email', '应用写作']];
+      for (const [id, label] of types) {
+        const papers = highScore.filter(paper => highScoreType(paper) === id);
+        if (!papers.length) continue;
+        const group = el('details', null, 'practice-group');
+        group.dataset.drillType = id;
+        group.setAttribute('name', 'high-score-topics');
+        group.open = expandedTopic === id;
+        group.addEventListener('toggle', () => {
+          if (!group.isConnected) return;
+          if (group.open) expandedTopic = id;
+          else if (expandedTopic === id) expandedTopic = null;
+        });
+        const summary = el('summary');
+        summary.append(label, el('span', `${papers.length} 组`, 'practice-meta'));
+        const list = el('ul', null, 'practice-rows');
+        for (const paper of papers) {
+          const row = el('li', null, 'practice-row');
+          row.dataset.drill = paper.id;
+          const name = el('div');
+          const title = (paper.minutes ? paper.title : paper.sections[0].title).split(' · ').at(-1);
+          const time = paper.minutes ? `限时 ${paper.minutes} 分钟` : `建议 ${paper.suggestedMinutes} 分钟 · 不限时`;
+          name.append(el('strong', title), el('span', `${questions(paper).length} 题 · ${time}`, 'practice-meta'));
+          row.append(name, prepButton(paper, title, true));
+          list.append(row);
         }
+        group.append(summary, list);
+        board.append(group);
       }
+      card.append(board);
       if (backToPrep) card.append(button('回备考页', 'btn', backToPrep));
     }
     function openMockReview() {
@@ -538,15 +546,18 @@ window.PAPER_MODE = (() => {
       appendMistakeButton();
       if (backToPrep) card.append(button('回备考页', 'btn', backToPrep));
     }
-    function prepButton(paper, title) {
+    function prepButton(paper, title, compact = false) {
       const record = entries[paper.id] || {};
       const draft = record.draft;
       const submitted = !draft && attempts(record).length > 0;
-      return button(`${draft ? '继续' : submitted ? '查看' : '开始'}${title}`, 'btn', () => {
+      const action = draft ? '继续' : submitted ? '查看' : '开始';
+      const control = button(compact ? submitted ? '查看成绩' : action : `${action}${title}`, 'btn', () => {
         if (submitted) return openResults(paper);
         enterPaper?.();
         start(paper);
       });
+      if (compact) control.setAttribute('aria-label', `${control.textContent}：${title}`);
+      return control;
     }
     function nextStudy() {
       const stored = readRecords() || entries;
@@ -586,7 +597,7 @@ window.PAPER_MODE = (() => {
       }
       if (highScore.length) {
         const highPanel = el('section', null, 'paper-panel');
-        highPanel.append(el('h2', '冲高分专项'), el('p', '限时长文 6 组按考试节奏计时；书面题 6 组不计时，看建议时长。', 'note'),
+        highPanel.append(el('h2', '冲高分专项'), el('p', `限时长文 ${highScoreTimed.length} 组 · 书面题 ${highScoreWritten.length} 组`, 'note'),
           button('进入冲高分专项', 'btn primary', openHighScore));
         card.append(highPanel);
       }
@@ -954,15 +965,17 @@ window.PAPER_MODE = (() => {
       openHighScore,
       highScoreTimed,
       highScoreWritten,
-      startHighScore(paper) { enterPaper?.(); start(paper); },
       mistakeButton,
       nextStudy,
-      diagnosticButton() { return prepButton(window.EXAM_B || a, '原创 B 卷'); },
-      topicButton(paper) { return prepButton(paper, paper.title); },
+      diagnosticButton(compact = false) { return prepButton(window.EXAM_B || a, '原创 B 卷', compact); },
+      topicButton(paper, compact = false) { return prepButton(paper, paper.title, compact); },
       startTopic(paper) { enterPaper?.(); start(paper); },
       showResults(parent) {
         const reports = [...forms, ...topics, ...mocks].filter((paper) => attempts(get(paper)).length);
-        if (!reports.length) parent.append(el('p', '还没有原创整卷成绩。去「试卷」做完一份并交卷，这里就会显示。', 'note'));
+        const completedTopics = highScore.filter(paper => attempts(get(paper)).length).length;
+        if (completedTopics) parent.append(el('p', `冲高分专项已交 ${completedTopics} / ${highScore.length} 组`),
+          button('查看专项成绩', 'btn', openHighScore));
+        if (!reports.length && !completedTopics) parent.append(el('p', '还没有原创练习成绩。做完一组并交卷，成绩就会显示。', 'note'));
         if (reports.some(paper => paper.minutes)) parent.append(mockReviewButton());
         for (const paper of reports) {
           const history = attempts(get(paper));

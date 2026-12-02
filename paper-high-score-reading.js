@@ -341,5 +341,119 @@ Then read the whole list aloud once. This sounds childish, and it is also the fa
 
 Finally, keep the list where you will see it in the days before the test, and add one question each time you meet something new. [5] By the morning of the test, the list has become a map of what you know.`));
 
-  return [readingOne, readingTwo, readingThree, clozeOne, clozeTwo, insertOne];
+  const readingFour = topic('high-score-reading-4', '冲高分阅读 · 晚间实训室', 12,
+    'reading-4', '阅读 · 实训室预约须知', [
+      pick('1', 3, 'What should a student do to use a computer at 6:30 on Wednesday?', [
+        'Ask at the desk on Wednesday afternoon.',
+        'Book by noon on Tuesday and arrive before 6:40 on Wednesday.',
+        'Book before 5:30 on Wednesday and attend the safety talk.',
+        'Wait until 6:40 and ask for any computer that is still free.',
+      ], 1, '第一段给出预约期限：前一天中午前。第二段说每场开始 10 分钟后释放未签到的预约，因此应在周三 6:40 前到。5:30 是设备讲解的时间，和电脑预约无关。'),
+      pick('2', 3, 'What does “released” mean in the notice?', [
+        'Moved to a different room.',
+        'Tested by the teacher.',
+        'Made available to someone else.',
+        'Reserved until the student arrives.',
+      ], 2, '后一句说等候的学生可以使用这些空位，released 是把没签到的时段归还给等候队列。D 的意思恰好相反，预约不会一直保留。'),
+      pick('3', 3, 'Who can use the cutting machine on Thursday?', [
+        'A student who attended Tuesday’s safety talk and books a place in time.',
+        'A student who has watched the video and has ten minutes to spare.',
+        'Any student who arrives at the desk before 5:30 that evening.',
+        'Any group of two students working on the same project.',
+      ], 0, '第三段给出两个要求：参加周二的现场讲解，再另行预约。网上视频供复习，不能替代现场讲解。'),
+      pick('4', 3, 'Why does the centre ask students to cancel bookings they cannot use?', [
+        'To give teachers more time to check equipment.',
+        'To let the centre close on time.',
+        'To reduce the cost of running the room.',
+        'To give waiting students time to plan their visit.',
+      ], 3, '末段说提前释放时段可以让等候的人还来得及安排，部分同学下课前就要决定怎样回家。B 只在时间话题上相近，原文没说取消预约会让实训室提前或准时关门。'),
+      pick('5', 3, 'What is the notice mainly for?', [
+        'To invite students to a single evening event.',
+        'To explain how students can book and use the room fairly.',
+        'To teach students how to operate a cutting machine.',
+        'To ask students to buy their own equipment.',
+      ], 1, '全文说明预约、签到、候补、安全讲解及取消规则。设备讲解只是一项使用条件，文章未教具体的操作步骤。'),
+    ], `
+Evening Practice Room
+
+The skills centre opens its practice room from Tuesday to Thursday. Each evening has two one-hour sessions, starting at 5:30 and 6:30. To reserve a computer, fill in the online form by noon on the previous day.
+
+Sign in at the front desk when you arrive. If you have not signed in ten minutes after the session starts, your place will be released. Students waiting at the desk can then use any free computer, in the order they arrived.
+
+The cutting machine has a separate booking list. Before booking it, you must attend the safety talk in person at 5:30 on a Tuesday. There is a video to help you remember the rules, but watching it does not count as attending the talk.
+
+If you cannot come, cancel as soon as you know. Waiting students can get an earlier message and plan their visit. Some need to decide how to get home before their last class ends.`.trim());
+
+  const readingFive = topic('high-score-reading-5', '冲高分阅读 · 准时交付的订单', 14,
+    'reading-5', '阅读 · 修鞋店的交付记录', [
+      pick('1', 3, 'Why did Niko first want to improve the machine?', [
+        'Customers had complained about the noise it made.',
+        'She thought the machine caused most late orders.',
+        'The repair shop planned to sell it.',
+        'She had never learned how to use it.',
+      ], 1, '首段说 Niko 以为订单延误源于机器太慢。A 是可能发生的事，但原文没有顾客抱怨噪音。'),
+      pick('2', 3, 'What did the red labels show?', [
+        'Which pairs could be collected first.',
+        'Which pairs needed a new sole.',
+        'Which pairs had arrived that morning.',
+        'Which pairs needed to wait for a part.',
+      ], 3, '第三段说明缺零件的鞋用红标签；到件后另行处理。当天到店的订单不一定贴红签。'),
+      pick('3', 3, 'What happened in the following two weeks?', [
+        'Late orders went down while repair time stayed about the same.',
+        'The time needed for each repair fell by half.',
+        'The shop finished more than twice as many pairs.',
+        'The shop stopped accepting jobs that needed special parts.',
+      ], 0, '第四段说延误从每周大约五份降到一份，单次修理的用时基本相同。不能从这个变化推断总单量翻番。'),
+      pick('4', 3, 'What does “the usual time no longer applies” mean in the last paragraph?', [
+        'Workers can spend as long as they want on the job.',
+        'Customers should get used to waiting longer for every order.',
+        'The normal collection date does not suit that particular order.',
+        'The shop will close early when a part is missing.',
+      ], 2, '有些订单需要等零件，顾客应当知道为什么这单不能按一般日期领取。B 把个别情况扩大成每笔订单。'),
+      pick('5', 3, 'Which lesson did Niko learn from the change?', [
+        'New equipment is the surest way to save time.',
+        'A clear record can help a team address the real cause of delay.',
+        'Customers prefer the same promise for every repair.',
+        'Repair workers should avoid sharing tasks.',
+      ], 1, '记录显示时间主要耗在等件及重复查看上。分类和通知解决了这两件事。A 把 Niko 最初的猜测当成结论，机器并没有换。'),
+    ], `
+Niko worked in a shoe repair shop during her work placement. The shop sometimes missed the collection dates written on its receipts. She thought its old machine was too slow and suggested replacing it.
+
+Her supervisor asked her to follow ten orders and note when each one moved to the next step. The machine was busy, but most pairs spent very little time on it. Shoes often sat on a shelf for a day while a part was on its way. Meanwhile, different workers picked up the same pair, checked the order and then put it back.
+
+The shop tried a new system. A red label marked any pair still waiting for a part. One worker checked the red labels each morning and put ready pairs on a separate shelf. When a part would arrive late, the worker phoned the customer and agreed on a new collection date.
+
+Over the next two weeks, the shop went from about five late orders a week to one. Each repair took about the same amount of time once the work began, and the old machine stayed.
+
+“I was looking at the machine because I could see it turning,” Niko said. “The record showed where we were really losing time. And when the usual time no longer applies, the customer deserves to know why.”`.trim());
+
+  const clozeThree = topic('high-score-cloze-3', '冲高分完形 · 开放日的信息台', 18,
+    'cloze', '完形 · 开放日的信息台', [
+      pick('1', 2, '填第 1 空。', ['take part', 'take place', 'make up', 'set off'], 1, '主语是 a talk，问题是讲座在哪里举行，用 take place。take part 要用人作主语，表示参加。'),
+      pick('2', 2, '填第 2 空。', ['belonged', 'turned', 'pointed', 'carried'], 2, '为了回答场地问题，工作人员指地图上的房间。point to 是指向，turn to 通常表示转向或求助。'),
+      pick('3', 2, '填第 3 空。', ['so', 'or', 'since', 'but'], 3, '指的是印好的旧地图，但上午实际换了房间。so 会把互相冲突的两条信息连成结果。'),
+      pick('4', 2, '填第 4 空。', ['record', 'fold', 'hide', 'borrow'], 0, '后文把原房间和新房间写到板上，说明板子负责记录变更。hide 表示藏起来，和给人看矛盾。'),
+      pick('5', 2, '填第 5 空。', ['private', 'original', 'empty', 'largest'], 1, 'replacement 指换上的新房间，与它并列对照的是原来的房号。空不空并非表格分类依据。'),
+      pick('6', 2, '填第 6 空。', ['crowded', 'familiar', 'coloured', 'unconfirmed'], 3, '前句说两条消息尚待确认，所以用问号标未核实的信息。familiar 表示熟悉，不能解释为什么标问号。'),
+      pick('7', 2, '填第 7 空。', ['unless', 'although', 'if', 'because'], 2, '未确认时，就让访客去工作人员处询问，if 引出适用条件。unless 会变成「除非无法确认」，意思相反。'),
+      pick('8', 2, '填第 8 空。', ['instead', 'apart', 'because', 'as'], 0, 'instead of 接 doing；前后是以前叫人回来与现在主动收集问题两种做法。because of 会引出原因。'),
+      pick('9', 2, '填第 9 空。', ['refuse', 'memorise', 'promise', 'explain'], 3, '访客被指上楼，老师请人说明缘由。memorise 意为记住，既不能回答访客也没有这个交际目的。'),
+      pick('10', 2, '填第 10 空。', ['better', 'rather', 'less', 'faster'], 1, 'rather than 表示用改变做法来解决问题，避免互相责怪。better than 单纯比较程度，无法连起当前句式。'),
+      pick('11', 2, '填第 11 空。', ['disappeared', 'closed', 'grown', 'stopped'], 2, '板子需要额外帮手，说明等候队伍变长了。disappeared 会让找帮手的理由不成立。'),
+      pick('12', 2, '填第 12 空。', ['take', 'look', 'fall', 'put'], 0, '一人离开后下一人接手，用 take over。look over 是检查。'),
+      pick('13', 2, '填第 13 空。', ['much', 'a little', 'enough', 'another'], 2, '后面是 everyone to sit down，需要足够多的椅子。another 后一般直接接单数可数名词，不能搭 chairs。'),
+      pick('14', 2, '填第 14 空。', ['less', 'fewer', 'little', 'every'], 1, '指示牌回答了多数人的问题，问同一个问题的人变少。people 是复数，比较数量用 fewer。'),
+      pick('15', 2, '填第 15 空。', ['quick', 'popular', 'polite', 'accurate'], 3, '故事的转折是印刷信息过时，先核实后回答。polite 是礼貌，不能解决信息正确与否。'),
+    ], markBlanks(`
+Our class ran an information desk at the school open day. The first visitor asked where a photography talk would [1]. I [2] to a room on the printed map, [3] the talk had moved downstairs that morning. By the time I heard about the move, several visitors were already climbing the stairs.
+
+We put a small board behind the desk to [4] changes. On each line we put the [5] room number on the left and the replacement on the right. The teacher told us that two other announcements still needed to be checked. We marked any details that were [6] with a question mark. We agreed that [7] we could not check a change in time, we would ask visitors to speak to a member of staff.
+
+We used small slips to collect questions [8] of telling people to come back later. When the teacher asked one of us to [9] why visitors had been sent upstairs, we showed her both maps. In the end we changed our method [10] than blaming anyone for the mistake.
+
+Later a second volunteer joined us, because the queue had [11] while only one helper was free. We introduced short shifts so that one helper could [12] over as soon as another left.
+
+The next day we found [13] chairs for everyone to sit down and moved the signs to the entrance. Most visitors found the right floor straight away, so [14] people asked the same question than on the first day. I used to think answering quickly was the most important skill. Now I always check that the answer is [15] before I give it.`));
+
+  return [readingOne, readingTwo, readingThree, clozeOne, clozeTwo, insertOne, readingFour, readingFive, clozeThree];
 })();
