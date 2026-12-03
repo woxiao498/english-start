@@ -1086,17 +1086,25 @@
     const readingTitle = practiceTitle(practiceSets.reading, '入门');
     readingTitle.id = 'reading-title';
     reading.setAttribute('aria-labelledby', readingTitle.id);
-    reading.append(readingTitle, el('p', '第一次读短文，可以从导学开始。同一标签页刷新后，在这里点「继续」接着做。', 'note'),
-      actionRow(button(practiceLabel('readingStart'), 'btn', () => openPractice('readingStart')),
-        button(practiceLabel('reading'), 'btn', () => openPractice('reading'))));
-    for (const [mode, description] of [
-      ['readingStory', '校园故事：把开头和结尾连起来，练主旨和人物推断。'],
-      ['readingGuide', '午餐指南：从写法判断出处，用上下文猜词。'],
+    reading.append(readingTitle, el('p', '第一次读短文？先跟着导学练怎么从原文找答案。', 'note'),
+      button(practiceLabel('readingStart'), 'btn primary', () => openPractice('readingStart')));
+    const readingPractice = el('div', null, 'short-reading-practice');
+    const readingList = el('ul', null, 'short-reading-list');
+    readingPractice.append(el('h4', '已经会找线索？选一篇练', 'short-reading-heading'), readingList);
+    for (const [mode, title, description] of [
+      ['reading', '摄影社通知', '找时间、地点和要求。'],
+      ['readingStory', '校园故事', '联系开头和结尾，练主旨和人物推断。'],
+      ['readingGuide', '午餐指南', '判断文章出处，用上下文猜词。'],
     ]) {
-      const extra = el('div', null, 'reading-extra');
-      extra.append(el('p', description, 'note'), button(practiceLabel(mode), 'btn', () => openPractice(mode)));
-      reading.append(extra);
+      const row = el('li', null, 'short-reading-row');
+      const copy = el('div', null);
+      const control = button(practiceLabel(mode).startsWith('继续') ? '继续' : '开始', 'btn', () => openPractice(mode));
+      control.setAttribute('aria-label', `${control.textContent}${title}`);
+      copy.append(el('strong', title), el('p', description, 'note'));
+      row.append(copy, control);
+      readingList.append(row);
     }
+    reading.append(readingPractice);
     choices.append(reading);
 
     const cloze = el('section', null, 'course-list');

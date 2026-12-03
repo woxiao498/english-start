@@ -481,28 +481,21 @@ html:has(.masthead.is-learning) { scroll-padding-top: 68px; }
   .course-list:has(> .btn) > .reading-extra > .btn { justify-self: start; }
 }
 
-/* 按钮在 .actions 里的卡片（短阅读）也套同一套框 */
-.course-list:has(> .actions) {
-  display: grid;
-  gap: 6px 16px;
-  align-items: center;
-  margin: 12px 0 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-}
-.course-list:has(> .actions) > h3 { grid-column: 1; grid-row: 1; margin: 0; font-size: 16px; }
-.course-list:has(> .actions) > .note { grid-column: 1; grid-row: 2; margin: 0; font-size: 13px; line-height: 1.5; }
-.course-list:has(> .actions) > .actions { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
-.course-list:has(> .actions) > .reading-extra { grid-column: 1 / -1; grid-row: auto; display: grid; gap: 6px 16px; align-items: center; margin: 4px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); }
-.course-list:has(> .actions) > .reading-extra > .note { margin: 0; font-size: 13px; }
-.course-list:has(> .actions) > .reading-extra > .btn { justify-self: start; }
+/* 短阅读：导学在主卡，独立练习用列表。 */
+[aria-labelledby='reading-title'] { grid-template-columns: minmax(0, 1fr) auto; }
+.course-list[aria-labelledby='reading-title'] > .btn { grid-row: 1 / span 2; }
+.short-reading-practice { grid-column: 1 / -1; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.short-reading-heading { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.short-reading-list { list-style: none; margin: 0; padding: 0; }
+.short-reading-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 8px 0; }
+.short-reading-row + .short-reading-row { border-top: 1px solid var(--line); }
+.short-reading-row strong { font-size: 15px; }
+.card .short-reading-row .note { margin: 2px 0 0; font-size: 13px; }
+.short-reading-row > .btn { min-height: 44px; padding: 8px 14px; font-size: 14px; }
 
 @media (max-width: 560px) {
-  .course-list:has(> .actions) { padding: 13px 14px; }
-  .course-list:has(> .actions) > .actions { grid-row: auto; }
-  .course-list:has(> .actions) > .reading-extra > .btn { justify-self: start; }
+  [aria-labelledby='reading-title'] { grid-template-columns: minmax(0, 1fr); }
+  .course-list[aria-labelledby='reading-title'] > .btn { grid-row: auto; }
 }
 
 /* 书写页表单进作答区后去掉多余间距 */
