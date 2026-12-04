@@ -507,8 +507,10 @@ html:has(.masthead.is-learning) { scroll-padding-top: 68px; }
   .answer-area .written-form > .btn.primary { width: 100%; justify-self: stretch; }
 }
 
-.trial-list { display: grid; gap: 8px; margin-top: 1rem; }
-.trial-list a { text-decoration: none; white-space: normal; justify-content: space-between; }
-.trial-list small { flex: none; }
-.trial-contact { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--green-light); }
-#card blockquote { margin: 12px 0; padding-inline-start: 12px; border-inline-start: 3px solid var(--line); }
+#card-unlock { box-sizing: border-box; width: min(26rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid #b9c1a3; border-radius: 12px; color: #23392d; background: #faf9f2; }
+#card-unlock::backdrop { background: rgb(19 47 37 / 50%); }
+#card-unlock h2 { margin-top: 0; }
+#card-unlock input { box-sizing: border-box; width: 100%; padding: .7rem; margin-block: .4rem; font: inherit; }
+#card-unlock .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+#unlock-status { min-height: 1.5em; }
+.home-nav .locked-entry .nav-caption strong::after, .foundation-start.locked-entry::after { content: ' 🔒'; font-size: .72em; }
