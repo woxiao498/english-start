@@ -362,8 +362,12 @@ window.startLockedCourse = function () {
   }
 
   function recommendedLesson() {
-    return lessons.find((item) => item.id === course.active && !course.lessons[item.id]?.complete)
-      || mainLessons.find((item) => !course.lessons[item.id]?.complete);
+    // Older paid-course drafts must not hide unfinished free lessons.
+    const unfinished = item => !course.lessons[item.id]?.complete;
+    const available = item => Boolean(item.build) && unfinished(item);
+    return lessons.find(item => item.id === course.active && available(item))
+      || mainLessons.find(available)
+      || mainLessons.find(unfinished);
   }
 
   function examDate(now = Date.now()) {
@@ -385,7 +389,7 @@ window.startLockedCourse = function () {
     const intro = el('div', null, 'home-intro');
     const task = paperMode.nextStudy();
     const saved = nextLesson && course.lessons[nextLesson.id];
-    const courseFirst = nextLesson && task.kind !== 'timed'
+    const courseFirst = Boolean(nextLesson?.build) || nextLesson && task.kind !== 'timed'
       && (saved || (task.kind === 'start' && Object.keys(course.lessons).length));
     heading(null, '3＋证书英语备考', courseFirst ? '按当前进度接着学。' : task.note, intro);
     const examStart = button('按题型备考', 'btn exam-start', openExamPrep);
