@@ -429,7 +429,7 @@ window.startLockedCourse = function () {
     meter.setAttribute('aria-label', '正课完成进度');
     strip.append(el('p', `已学完 ${learned} / ${mainLessons.length} 课 · 单元加练 ${practiced} / ${unitPractice.length} 节`, 'home-progress'), meter);
     card.append(strip);
-    card.append(el('p','前 10 课免费。后续课程、专项和试卷需卡密解锁。','note'));
+    card.append(el('p','前 10 个单元免费（含单元加练）。第 11 单元起、专项练习和试卷需卡密解锁。','note'));
     studyNav(true);
 
     const review = el('details', null, 'practice-group home-review');
