@@ -100,8 +100,8 @@ window.STUDY_BACKUP = (() => {
 
   function checkCompatible(records) {
     const lessonIds = new Set(window.LESSONS.map((lesson) => lesson.id));
-    const reviewIds = new Set(window.LEARNED_REVIEW.map((task) => task.reviewId));
-    const words = new Map(window.VOCAB_WORDS.map((word) => [word.id, word.variants.length]));
+    const reviewIds = new Set((window.LEARNED_REVIEW || []).map((task) => task.reviewId));
+    const words = new Map((window.VOCAB_WORDS || []).map((word) => [word.id, word.variants.length]));
     const paperIds = new Set(['mixed', window.EXAM_B?.id, archivedPaper, ...(window.EXAM_FOCUS || []).map(item => item.id), ...mocks, ...highScoreIds]);
     const idsIn = (value, known) => Object.keys(value ?? {}).every((key) => known.has(key));
     ensure(idsIn(records[course]?.lessons, lessonIds) && idsIn(records[vocab]?.introduced, lessonIds)
@@ -187,6 +187,25 @@ window.STUDY_BACKUP = (() => {
     return { snapshot, changes, counts, includesArchive };
   }
 
+  function previewFree(storage, records, migrateFirst) {
+    checkRecords(records);
+    const available = new Set(window.LESSONS.filter((lesson) => lesson.build).map((lesson) => lesson.id));
+    const allowed = {};
+    const incoming = records[course];
+    let deferred = [review, vocab, papers, scores].some((key) => key === vocab
+      ? Object.keys(records[vocab]?.introduced ?? {}).length || Object.keys(records[vocab]?.history ?? {}).length
+      : Object.keys(records[key] ?? {}).length);
+    if (incoming) {
+      const freeLessons = Object.entries(incoming.lessons).filter(([id]) => available.has(id));
+      deferred ||= freeLessons.length !== Object.keys(incoming.lessons).length;
+      const lessons = Object.fromEntries(freeLessons);
+      if (freeLessons.length) allowed[course] = { active: has(lessons, incoming.active) ? incoming.active : null, lessons };
+    } else if (records[legacy] && available.has('first-hello')) {
+      allowed[legacy] = records[legacy];
+    }
+    return { ...preview(storage, allowed, migrateFirst), deferred };
+  }
+
   function restore(storage, plan) {
     for (const [key, before] of plan.snapshot) {
       ensure(storage.getItem(key) === before, '预览后本机记录有变化，请重新选择备份并预览。');
@@ -213,5 +232,5 @@ window.STUDY_BACKUP = (() => {
     }
   }
 
-  return Object.freeze({ maxSize, exported, decoded, preview, restore });
+  return Object.freeze({ maxSize, exported, decoded, preview, previewFree, restore });
 })();

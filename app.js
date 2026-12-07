@@ -392,7 +392,7 @@ window.startLockedCourse = function () {
     const courseFirst = Boolean(nextLesson?.build) || nextLesson && task.kind !== 'timed'
       && (saved || (task.kind === 'start' && Object.keys(course.lessons).length));
     heading(null, '3＋证书英语备考', courseFirst ? '按当前进度接着学。' : task.note, intro);
-    const examStart = button('按题型备考', 'btn exam-start', openExamPrep);
+    const examStart = button('按题型找课（免费）', 'btn exam-start', () => route('free-topics'));
     const controls = [examStart];
     let primary;
     let details;
@@ -455,7 +455,7 @@ window.startLockedCourse = function () {
     list.append(title, lessonRows(lessons.slice(0, 3)));
     card.append(list);
     if (review.childElementCount > 1) card.append(review);
-    const sampleLink = el('a', '查看练习包样章（需解锁）', 'sample-link');
+    const sampleLink = el('a', '练习包样章（需学习卡密）', 'sample-link');
     sampleLink.href = 'personal-edition/index.html';
     const sample = el('p', '个人练习包 · ', 'home-sample');
     sample.append(sampleLink);
@@ -538,7 +538,6 @@ window.startLockedCourse = function () {
     ['progress', '学习进度', '查看已学课程', 'M4 20h16 M7 16v-4 M12 16V8 M17 16V4'],
   ];
 
-  function openExamPrep() { CardAccess.ask('exam'); }
   function studyNav(detailed = false) {
     const nav = el('nav', null, detailed ? 'study-nav home-nav' : 'study-nav');
     nav.setAttribute('aria-label', '学习分区');
@@ -563,6 +562,36 @@ window.startLockedCourse = function () {
     card.append(nav);
   }
 
+  function examLessonTopics(completed, freeOnly = false) {
+    const topics = el('section', null, 'course-list');
+    if (!freeOnly) topics.append(el('h2', '按题型找课'));
+    topics.append(el('p', freeOnly
+      ? '先选你容易卡住的题型。下面推荐的课程不用卡密，做完课不等于拿到卷面分。'
+      : '如果某一类题容易卡住，可以先回去学对应的方法。完成课程不等于已经拿到卷面分。', 'note'));
+    for (const [, title, , ids] of examSections) {
+      const candidates = lessons.filter((item) => ids.includes(item.id) && (!freeOnly || item.build));
+      const row = el('section', null, 'exam-score-row');
+      row.append(el('h3', title), el('p', `对应正课：已完成 ${candidates.filter((item) => completed(item.id)).length} / ${candidates.length} 节`, 'note'));
+      const pending = candidates.find((item) => !completed(item.id));
+      const target = pending || (freeOnly ? candidates[0] : null);
+      if (target) row.append(button(`${pending ? '补课' : '复习'}：${target.title}`, 'btn', () => openLesson(target, !pending)));
+      topics.append(row);
+    }
+    return topics;
+  }
+
+  function showFreeExamTopics() {
+    heading('英语起步 · 免费课程', '按题型找课', '按你最容易丢分的题型找一节课。');
+    card.setAttribute('aria-label', '按题型找课');
+    studyNav();
+    card.append(examLessonTopics((id) => Boolean(course.lessons[id]?.complete), true));
+    const diagnostic = el('section', null, 'course-list');
+    diagnostic.append(el('h2', '想做一套摸底卷？'),
+      el('p', '上面的课程免费。原创摸底卷、专项练习和试卷需卡密。', 'note'),
+      button('原创摸底卷（需卡密）', 'btn locked-entry', () => CardAccess.ask('diagnostic')));
+    card.append(diagnostic);
+  }
+
   function showLearningProgress() {
     const completed = (id) => Boolean(course.lessons[id]?.complete);
     const learned = mainLessons.filter((item) => completed(item.id)).length;
@@ -584,8 +613,6 @@ window.startLockedCourse = function () {
     if (window.STUDY_BACKUP) overview.append(button('备份与恢复', 'btn', () => { directory = 'backup'; render(true); }));
     card.append(overview);
 
-    const topics = el('section', null, 'course-list');
-    topics.append(el('h2', '按题型找课'), el('p', '如果某一类题容易卡住，可以先回去学对应的方法。完成课程不等于已经拿到卷面分。', 'note'));
     const results = el('section', null, 'course-list');
     results.append(el('h2', '整卷成绩'));
     paperMode.showResults(results);
@@ -600,14 +627,7 @@ window.startLockedCourse = function () {
       results.append(archive);
     }
     card.append(results);
-    for (const [, title, , ids] of examSections) {
-      const row = el('section', null, 'exam-score-row');
-      row.append(el('h3', title), el('p', `对应正课：已完成 ${ids.filter(completed).length} / ${ids.length} 节`, 'note'));
-      const pending = lessons.find((item) => ids.includes(item.id) && !completed(item.id));
-      if (pending) row.append(button(`补课：${pending.title}`, 'btn', () => openLesson(pending)));
-      topics.append(row);
-    }
-    card.append(topics);
+    card.append(examLessonTopics(completed));
   }
 
   function showStudyBackup() {
@@ -619,8 +639,8 @@ window.startLockedCourse = function () {
     const details = el('p', '', 'note');
     let plan;
     let selection = 0;
-    panel.append(el('h2', '本地学习记录'), el('p', '包括课程、复习、整卷草稿与交卷记录。单项练习的临时草稿不在里面。文件可能含你写过的整卷答案，请不要公开分享。', 'note'),
-      el('p', '同一课已打开过就保留本机进度；同一套试卷的草稿与历史，分别只在本机没有时补入。恢复前建议关闭其他正在使用本站的标签页。', 'note'));
+    panel.append(el('h2', '本地学习记录'), el('p', '备份文件可包含课程、复习及试卷记录。未解锁时只能恢复免费课进度；其他记录请保留原备份。文件可能包含你写过的试卷答案，请不要公开分享。', 'note'),
+      el('p', '同一课已打开过就保留本机进度。恢复前建议关闭其他正在使用本站的标签页。', 'note'));
     const download = button('下载备份文件', 'btn', () => {
       try {
         const data = backup.exported(window.localStorage);
@@ -668,25 +688,15 @@ window.startLockedCourse = function () {
         if (file.size > backup.maxSize) throw new Error('请选择不超过 2 MB 的备份。');
         const records = backup.decoded(await file.text());
         if (current !== selection || !panel.isConnected) return;
-        if (Object.keys(records['english-start:papers:1'] || {}).length ||
-            Object.keys(records['english-start:learned-review:1'] || {}).length ||
-            Object.keys(records['english-start:vocab:1']?.history || {}).length) {
-          CardAccess.ask('backup');
-          return;
-        }
-        plan = backup.preview(window.localStorage, records, (old) => normalize(old, lessons[0], true));
-        const count = plan.counts;
-        const archiveNote = !plan.includesArchive ? '' : count.archive
-          ? '另补入旧版 2026 年答卷的缺项，可再导出；本版不能续答或评分。'
-          : '本机已有的旧版 2026 年答卷不会被覆盖；本版不能续答或评分。';
+        plan = backup.previewFree(window.localStorage, records, (old) => normalize(old, lessons[0], true));
+        const deferredNote = plan.deferred ? '其他记录未导入。请保留原备份，解锁完整版后可再次导入。' : '';
+        const count = plan.counts.lessons;
+        details.textContent = ['可补入：免费课进度 ' + count + ' 项。', deferredNote].filter(Boolean).join(' ');
         if (!plan.changes.size) {
-          details.textContent = archiveNote;
-          tell(note, '没有可补入的记录。本机已有的条目不会被覆盖。', 'hint');
+          tell(note, '没有可补入的免费课进度。本机已有的条目不会被覆盖。', 'hint');
           return;
         }
-        const currentRecords = `可补入：课程 ${count.lessons} 项、综合复习 ${count.reviews} 项、词汇 ${count.vocab} 项及复习起点 ${count.vocabDates} 项、原创卷草稿 ${count.drafts} 份、原创卷历史 ${count.paperHistory} 套、旧手填记录 ${count.scores} 项。`;
-        details.textContent = archiveNote ? `${currentRecords} ${archiveNote}` : currentRecords;
-        tell(note, '预览完成，尚未写入。确认后会刷新。本标签页的阅读和书写练习可以继续。', 'hint');
+        tell(note, '预览完成，尚未写入。确认后会刷新。', 'hint');
         apply.disabled = false;
       } catch (error) {
         if (current === selection && panel.isConnected) tell(note, `未导入：${error.message}`, 'hint');
@@ -704,6 +714,7 @@ window.startLockedCourse = function () {
     if (directory === 'backup') return showStudyBackup();
     if (paidDirectory(directory)) { const target = directory; directory = null; home(); CardAccess.ask(target); return; }
     if (directory === 'progress') return showLearningProgress();
+    if (directory === 'free-topics') return showFreeExamTopics();
     if (directory === 'lessons') {
       heading('英语起步 · 学习路线', '课程目录', '按主题找课。默认展开首页推荐课程所在的单元，也可以打开其他组。');
       card.setAttribute('aria-label', '课程目录');
@@ -1240,7 +1251,7 @@ window.startLockedCourse = function () {
     }
     if (paidDirectory(kind) && !CardAccess.unlocked) return CardAccess.ask(kind);
     if (kind === 'vocab') return openVocab();
-    if (paidDirectory(kind) || ['lessons','progress','backup'].includes(kind)) {
+    if (paidDirectory(kind) || ['lessons','progress','backup','free-topics'].includes(kind)) {
       lesson = null;
       practiceMode = null;
       directory = kind;
