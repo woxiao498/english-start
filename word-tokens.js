@@ -9,6 +9,11 @@
     'Yesterday, I read at two. I read for one hour.',
     'Yesterday, I read ____ one hour.',
     'Yesterday, I read ____ three. I read for ten minutes.',
+    'read a book',
+    'Later, he read a book at home.',
+    'Yesterday, Lin went to Room 105. Later, she read a book there.',
+    'Yesterday, Lin went to Room 105. Later, she read a book there. She didn’t play basketball.',
+    'We read in the library ____ it was quiet.',
   ]);
 
   function scan(text, context = text) {
