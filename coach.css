@@ -1,0 +1,80 @@
+.hero-eyebrow,.coach-row,.coach-tools,.question-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.hero-eyebrow{justify-content:space-between;margin-bottom:12px;font-size:14px;font-weight:700;color:var(--green)}
+.btn.switch-route{font-size:14px;min-height:40px;padding:6px 12px;border:1px solid #a0b8a7;background:#f5faf4;color:var(--green-deep)}
+.coach-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#cedbcf;border:1px solid #cedbcf;border-radius:14px;overflow:hidden;margin:15px 0}
+.coach-tools .btn{border-radius:0;border:0;min-height:52px;color:var(--green-deep);font-size:15px;padding:8px 2px;background:#fffdf7}
+.coach-tools .btn:hover{background:var(--green-light)}
+.coach-block{padding:18px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-line;min-width:0}
+.coach-block h2{font-size:1.1rem;line-height:1.45;margin:0 0 6px}
+.coach-block .note,.on-coach .note{white-space:pre-line;line-height:1.65;margin:8px 0;overflow-wrap:anywhere}
+.coach-row{margin:12px 0 16px}.coach-row:last-child{margin-bottom:0}
+.coach-row .btn{min-height:44px;font-size:15px;padding:9px 15px}
+.coach-block progress{display:block;accent-color:var(--green);width:100%;height:10px;margin:12px 0 16px}
+.on-coach :is(input,textarea,select){border:1px solid #8caa98;border-radius:10px;min-width:0;padding:11px 13px;font:inherit;background:#fff;color:var(--ink);max-width:100%}
+.on-coach input{flex:1 1 220px}
+.on-coach textarea{width:100%;display:block;resize:vertical;line-height:1.65;margin:12px 0}
+.on-coach :is(input,textarea,select):focus-visible,.word-entry summary:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.word-entry{border-bottom:1px solid var(--line);padding:4px 0}
+.word-entry summary{padding:10px 0;font-weight:650;cursor:pointer}
+.word-entry p,.drill-text{white-space:pre-line;overflow-wrap:anywhere}
+.drill-text{font-size:clamp(19px,2vw,24px);line-height:1.55;margin:14px 0 20px}
+.quiz-options{display:grid;gap:10px}
+.quiz-options .btn{display:block;text-align:left;width:100%;padding:13px 15px;font-weight:520;white-space:pre-wrap}
+.quiz-options .btn:disabled{opacity:1;color:var(--muted)}
+.quiz-options .btn.right{color:var(--green-deep);background:var(--green-light);border:2px solid var(--green)}
+.quiz-options .btn.wrong{background:#ffeadb;color:#873d22;border-color:#b5512f}
+.why{padding:14px 16px;background:var(--surface);border-radius:12px;margin:12px 0;border-left:4px solid var(--green)}
+.why p{margin:6px 0}
+.on-paper .paper-sheet{margin:6px 0;scroll-margin-top:135px}
+.on-paper .paper-sheet summary{color:var(--green);font-weight:700;cursor:pointer}
+.on-paper .paper-question{position:relative;scroll-margin-top:180px;padding-top:14px}
+.on-paper .paper-question legend{padding-right:75px}
+.on-paper .paper-question .mark-item{float:right;font-size:14px;min-height:40px;padding:6px 9px;margin:-10px -4px 4px 5px;border:0;color:#5d5439;background:var(--surface)}
+.on-paper .mark-item[aria-pressed=true],.paper-sheet .btn.is-flagged{background:var(--gold-pale);color:var(--gold-text)}
+.on-paper .paper-question label{padding:10px 5px;margin-top:4px;border-radius:8px}
+.on-paper .paper-question label:has(input:checked){background:var(--green-light);color:var(--green-deep)}
+.on-paper .paper-question label:has(input:focus-visible){outline:2px solid var(--green)}
+.on-paper .paper-question input[type=radio]{width:17px;height:17px;margin:0 4px}
+.on-paper .paper-text{line-height:1.72}
+.on-paper .paper-jump-target{scroll-margin-top:188px}
+.question-bar{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1.36fr 1fr;z-index:4;background:var(--panel);padding:11px 0 max(11px,env(safe-area-inset-bottom));border-top:1px solid var(--line);margin-top:14px}
+.question-bar .btn{padding:10px 4px;font-size:15px;min-height:46px}
+.on-paper{padding-bottom:0}
+.paper-panel .coach-block{margin:14px 0 0;padding:14px;background:var(--green-light);border:0;border-radius:10px}
+.paper-panel .coach-row .btn{padding:8px 10px}
+@media(min-width:930px){.coach-tools{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:600px){
+  .on-paper{padding:13px 13px 0}.on-paper .lead{display:none}
+  .on-paper h1{font-size:1.36rem;line-height:1.4}
+  .on-paper .tag{margin:3px 0 8px}
+  .on-paper #paper-count{margin:8px 0}
+  .on-paper .paper-sheet summary{padding:8px 0;font-size:14px}
+  .on-paper .paper-question{padding:10px}
+  .question-bar{gap:5px}.question-bar .btn{font-size:14px}
+  .coach-tools .btn{font-size:14px;min-height:46px}
+  .coach-row{gap:7px}.coach-row .btn{font-size:14px;padding:9px 10px}
+  .paper-panel .coach-block{padding:10px}.on-coach h1{font-size:26px}
+  .home-intro h1{font-size:clamp(26px,7vw,34px)}
+}
+@media(max-width:355px){
+  .on-paper .mock-clock{padding:4px}.mock-clock [role=timer]{font-size:15px}
+  .question-bar .btn{font-size:13px}
+  .on-coach{padding:14px}.coach-row .btn{padding:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .coach-tools .btn,.quiz-options .btn,.coach-row .btn{transition:background-color .15s,transform .15s}
+  .coach-row .btn:hover,.quiz-options .btn:not(:disabled):hover{transform:translateY(-2px)}
+  .coach-row .btn:active,.quiz-options .btn:active{transform:translateY(1px)}
+  .why{animation:enter-study .2s ease-out}
+  @keyframes enter-study{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
+
+@media(min-width:960px){.study-nav.home-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:601px) and (max-width:959px){.study-nav.home-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.home-nav .btn:last-child{grid-column:auto}.home-intro .actions .btn:not(.primary){flex:1 1 40%;padding-inline:5px}}
+.home-intro .exam-date a{color:var(--green-deep);text-underline-offset:3px}
+.home-intro .lead{max-width:30em}
+.home-intro .btn:not(.primary){border-color:#96ad9c}
+.paper-panel .paper-question{scroll-margin-top:76px}
+.paper-sheet-grid .btn{overflow-wrap:anywhere}
+@media(max-width:360px){.home-nav .btn{padding-inline:5px}.home-nav .nav-description{font-size:11px}.hero-eyebrow{font-size:13px}.btn.switch-route{font-size:13px;padding:6px 8px}}

@@ -18,7 +18,8 @@ window.STUDY_BACKUP = (() => {
   const highScoreWritten = window.EXAM_HIGH_SCORE_WRITTEN || [];
   const timedIds = new Set([...mocks, ...highScoreTimed.map(item => item.id)]);
   const highScoreIds = [...highScoreTimed, ...highScoreWritten].map(item => item.id);
-  const groups = [course, legacy, review, vocab, papers, scores];
+  const coach = 'english-start:coach:1';
+  const groups = [coach, course, legacy, review, vocab, papers, scores];
   const has = (object, key) => Object.hasOwn(object, key);
   const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
   const id = (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(value);
@@ -35,14 +36,15 @@ window.STUDY_BACKUP = (() => {
   const attempt = (item) => object(item) && answers(item.answers)
     && optional(item.review, (value) => answerMap(value, (points) => score(points, 10)))
     && optional(item.corrected, (value) => answerMap(value, (done) => done === true))
-    && optional(item.timedOut, flag)
+    && optional(item.flags, flags => answerMap(flags, flag)) && optional(item.timedOut, flag)
     && optional(item.at, (value) => number(value, 8_640_000_000_000_000));
   const paperRecord = (item) => object(item)
     && optional(item.draft, (draft) => object(draft) && answers(draft.answers) && optional(draft.section, number)
-      && optional(draft.sheetOpen, flag) && optional(draft.deadline, (value) => number(value, 8_640_000_000_000_000)))
+      && optional(draft.flags, flags => answerMap(flags, flag)) && (draft.current == null || /^[1-9][0-9]{0,2}$/.test(draft.current)) && optional(draft.sheetOpen, flag) && optional(draft.deadline, (value) => number(value, 8_640_000_000_000_000)))
     && optional(item.last, attempt)
     && optional(item.past, (value) => Array.isArray(value) && value.length <= 4 && value.every(attempt));
   const rules = {
+    [coach]: (data) => window.COACH_DATA.valid(data),
     [course]: (item) => object(item) && mapOf(item.lessons, screen)
       && (item.active == null || (id(item.active) && has(item.lessons, item.active))),
     [legacy]: screen,
@@ -129,6 +131,11 @@ window.STUDY_BACKUP = (() => {
     }
     const put = (key, value) => changes.set(key, JSON.stringify(value));
 
+    if (records[coach]) {
+      const local = read(coach);
+      const merged = window.COACH_DATA.merge(local, records[coach]);
+      if (JSON.stringify(local) !== JSON.stringify(merged)) { put(coach, merged); counts.coach = 1; }
+    }
     if (records[course] || records[legacy]) {
       const readLegacy = (item) => ({ active: 'first-hello', lessons: { 'first-hello': migrateFirst(item) } });
       let local = read(course);

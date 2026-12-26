@@ -85,8 +85,14 @@
     isComplete: (id) => course.lessons[id]?.complete, storageUnavailable });
   let vocabRound = null;
   const paperMode = window.PAPER_MODE.create({ el, button, heading, card, render, storageUnavailable, suggestLesson, reviewPractice,
-    enterPaper: () => { directory = 'papers'; }, backToPrep: openExamPrep });
+    coach: () => coach, enterPaper: () => { directory = 'papers'; }, backToPrep: openExamPrep });
 
+  const coach = window.createStudyCoach({
+    el, button, heading, card, course, paperMode, storageUnavailable, lessons, openLesson, legacy: (v) => normalize(v, lessons[0], true),
+    display(draw) { lesson = state = practiceMode = null; directory = 'coach'; coachScreen = draw; render(true); },
+    backup() { directory = 'backup'; render(true); }, home: backToCourse, prep: openExamPrep,
+  });
+  let coachScreen;
   const examSection = id => /^reading(?:-|$)/.test(id) ? 'reading' : id;
 
   function reviewPractice(sectionId, paperId, skill, returnToResult) {
@@ -668,6 +674,7 @@
     meter.setAttribute('aria-label', '正课完成进度');
     strip.append(el('p', `已学完 ${learned} / ${mainLessons.length} 课 · 单元加练 ${practiced} / ${unitPractice.length} 节`, 'home-progress'), meter);
     card.append(strip);
+    coach.dashboard(hero, intro, task, courseFirst);
     studyNav(true);
 
     const review = el('details', null, 'practice-group home-review');
@@ -821,6 +828,7 @@
       addRoute('限时模拟考', `${window.EXAM_MOCKS.length} 套 · 每套 120 分钟`, mock);
     }
     card.append(routes);
+    coach.shortcuts(card);
 
     if (examTopics.length) {
       const basic = el('details', null, 'practice-group exam-basics');
@@ -843,8 +851,9 @@
   function studyNav(detailed = false) {
     const nav = el('nav', null, detailed ? 'study-nav home-nav' : 'study-nav');
     nav.setAttribute('aria-label', '学习分区');
-    for (const [id, title, description, shape] of studyAreas) {
-      const item = button(title, 'btn', () => { directory = id; if (id === 'papers') paperMode.resetView(); render(true); });
+    const areas = detailed ? [...studyAreas,['sync','进度同步','换设备、做备份','M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 5l-3-3m0 6v-6h6']] : studyAreas;
+    for (const [id, title, description, shape] of areas) {
+      const item = button(title, 'btn', () => { if (id === 'sync') return coach.sync(); directory = id; if (id === 'papers') paperMode.resetView(); render(true); });
       if (detailed) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
@@ -888,6 +897,7 @@
     topics.append(el('h2', '按题型找课'), el('p', '如果某一类题容易卡住，可以先回去学对应的方法。完成课程不等于已经拿到卷面分。', 'note'));
     const results = el('section', null, 'course-list');
     results.append(el('h2', '整卷成绩'));
+    overview.append(button('学习报告', 'btn', coach.report), button('跨设备同步', 'btn', coach.sync));
     paperMode.showResults(results);
     results.append(button('去试卷', 'btn', () => { directory = 'papers'; paperMode.resetView(); render(true); }));
     let previous;
@@ -919,8 +929,8 @@
     const details = el('p', '', 'note');
     let plan;
     let selection = 0;
-    panel.append(el('h2', '本地学习记录'), el('p', '包括课程、复习、整卷草稿与交卷记录。单项练习的临时草稿不在里面。文件可能含你写过的整卷答案，请不要公开分享。', 'note'),
-      el('p', '同一课已打开过就保留本机进度；同一套试卷的草稿与历史，分别只在本机没有时补入。恢复前建议关闭其他正在使用本站的标签页。', 'note'));
+    panel.append(el('h2', '本地学习记录'), el('p', '包括课程、复习、学习计划、专项记录、作文、试卷草稿与交卷记录。原点选练习的临时草稿不包含在内。请勿公开分享。', 'note'),
+      el('p', '同一课已打开过就保留本机进度；同一套试卷的草稿与历史，分别只在本机没有时补入。新专项、作文与路线按每项较新的时间合并。恢复前建议关闭其他正在使用本站的标签页。', 'note'));
     const download = button('下载备份文件', 'btn', () => {
       try {
         const data = backup.exported(window.localStorage);
@@ -942,7 +952,7 @@
     input.id = 'backup-file';
     const label = el('label', '选择本站备份文件（JSON）');
     label.htmlFor = input.id;
-    const apply = button('补入缺少的记录并重新打开', 'btn primary', () => {
+    const apply = button('合并记录并重新打开', 'btn primary', () => {
       if (!plan?.changes.size) return;
       try { backup.restore(window.localStorage, plan); }
       catch (error) {
@@ -975,10 +985,10 @@
           : '本机已有的旧版 2026 年答卷不会被覆盖；本版不能续答或评分。';
         if (!plan.changes.size) {
           details.textContent = archiveNote;
-          tell(note, '没有可补入的记录。本机已有的条目不会被覆盖。', 'hint');
+          tell(note, '没有可补入或更新的记录。', 'hint');
           return;
         }
-        const currentRecords = `可补入：课程 ${count.lessons} 项、综合复习 ${count.reviews} 项、词汇 ${count.vocab} 项及复习起点 ${count.vocabDates} 项、原创卷草稿 ${count.drafts} 份、原创卷历史 ${count.paperHistory} 套、旧手填记录 ${count.scores} 项。`;
+        const currentRecords = `可补入：学习计划和专项记录 ${count.coach || 0} 组、课程 ${count.lessons} 项、综合复习 ${count.reviews} 项、词汇 ${count.vocab} 项及复习起点 ${count.vocabDates} 项、原创卷草稿 ${count.drafts} 份、原创卷历史 ${count.paperHistory} 套、旧手填记录 ${count.scores} 项。`;
         details.textContent = archiveNote ? `${currentRecords} ${archiveNote}` : currentRecords;
         tell(note, '预览完成，尚未写入。确认后会刷新。本标签页的阅读和书写练习可以继续。', 'hint');
         apply.disabled = false;
@@ -988,7 +998,7 @@
     });
     const controls = el('div', null, 'written-form');
     controls.append(label, input, details, note, apply);
-    panel.append(download, controls);
+    panel.append(download, controls, button('跨设备同步', 'btn', coach.sync));
     card.append(panel);
     actions(button('回学习进度', 'btn', () => { directory = 'progress'; render(true); }));
   }
@@ -1059,6 +1069,7 @@
   }
 
   function showDirectory() {
+    if (directory === 'coach') return coachScreen();
     if (directory === 'backup') return showStudyBackup();
     if (directory === 'vocab') return showVocab();
     if (directory === 'course-topics') return showCourseTopics();
@@ -2079,6 +2090,7 @@
     progress.classList.toggle('lesson-progress-text', inLesson);
     if (inLesson) progress.setAttribute('aria-hidden', 'true');
     else progress.removeAttribute('aria-hidden');
+    card.classList.remove('on-paper','on-coach');
     card.replaceChildren();
     if (practiceMode) {
       const set = practiceSets[practiceMode];
@@ -2132,3 +2144,4 @@
     render(false);
   }
 })();
+
