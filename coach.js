@@ -26,6 +26,9 @@ window.createStudyCoach = function (ui) {
   const show=(name,sub,draw)=>display(()=>{
     card.classList.add('on-coach');card.setAttribute('aria-label',name);
     heading('英语起步 · 自学',name,sub);
+    if (['学习报告','跨设备同步','错题与标记','应用写作','问老师','今日学习','考点专练','词汇与搭配'].includes(name)) {
+      ui.studyNav(({'学习报告':'progress','跨设备同步':'progress','应用写作':'writing'})[name] || null);
+    }
     draw();
   });
   function box(title,sub,...items){
@@ -97,18 +100,20 @@ window.createStudyCoach = function (ui) {
         const options=el('div',null,'quiz-options');
         let locked=false;
         shuffle(q.options).forEach((option,i)=>{
-          const control=btn('ABCD'[i]+'  '+option,()=>{
+          const control=btn('',()=>{
             if(locked)return;locked=true;
             const ok=option===q.options[0];
             score+=+ok;record(q,ok);
-            for(const b of options.children){b.disabled=true;if(b.dataset.right)b.classList.add('right');}
-            if(!ok) control.classList.add('wrong');
+            for(const b of options.children){b.disabled=true;if(b.dataset.right)b.dataset.result='correct';}
+            if(!ok) control.dataset.result='retry';
             feedback.hidden=false;
-            feedback.append(el('strong',ok?'答对了':'正确答案 · '+q.options[0]),el('p',q.why),note(skill.tip));
+            feedback.append(el('strong',ok?'答对了':'答错了，正确答案 · '+q.options[0]),el('p',q.why),note(skill.tip));
             const next=btn(pos+1<items.length?'下一题':'看本轮结果',()=>{pos++;question();},true);
             feedback.append(line(next,btn('问老师',()=>tools.tutor(q.prompt+' '+q.options[0]+' '+q.why,()=>{pos++;question();}))));
             next.focus({preventScroll:true});feedback.scrollIntoView({block:'nearest'});
           });
+          control.classList.add('option');
+          control.append(el('span','ABCD'[i],'option-letter'),el('span',option,'option-text'));
           if(option===q.options[0])control.dataset.right='yes';
           options.append(control);
         });
@@ -191,6 +196,8 @@ window.createStudyCoach = function (ui) {
         card.append(box((starred?'★ ':'')+skills[id].name+' · '+(flag?'标记题':corrected?'原题已订正':'原卷失分'),paper.title+' · 第 '+q.id+' 题',
           line(btn('查看原题',()=>paperMode.openResults(paper,section.id,q.id)),btn('练同考点',()=>skillRun(id,mistakes)))));
       }
+      const retry=paperMode.mistakeButton();
+      if(retry)card.append(retry);
       card.append(line(btn('回今日学习',plan),btn('看报告',report)));
     });
   }
@@ -203,7 +210,7 @@ window.createStudyCoach = function (ui) {
     });
   }
   function lexicon(){
-    show('词汇与搭配','530 个单词 · 200 个固定搭配。点击词条可查看释义和用法。',()=>{
+    show('词汇与搭配','530 个单词 · 200 个固定搭配。展开词条查看例句或搭配。',()=>{
       const input=el('input');input.placeholder='搜单词、中文或例句';input.type='search';input.setAttribute('aria-label',input.placeholder);
       const select=el('select');select.setAttribute('aria-label','词汇主题');
       for(const value of ['全部主题',...new Set(words.map(w=>w.topic))])select.append(el('option',value));
@@ -212,15 +219,20 @@ window.createStudyCoach = function (ui) {
         const term=input.value.trim().toLowerCase();
         const rows=words.filter(w=>(!select.selectedIndex||w.topic===select.value)&&(w.example+w.zh+w.term).toLowerCase().includes(term));
         out.replaceChildren(note(rows.length+' 个词条 · 已练 '+rows.filter(w=>data.log[w.id]).length+' 个'));
-        if(rows.length)out.append(btn('开始这组 · '+Math.min(10,rows.length)+' 题',()=>round(pick(rows.map(w=>dataById.get(w.id)),10),lexicon,'词汇与搭配'),true));
+        const actions=line();
+        actions.classList.add('lex-actions');
+        if(rows.length)actions.append(btn('开始这组 · '+Math.min(10,rows.length)+' 题',()=>round(pick(rows.map(w=>dataById.get(w.id)),10),lexicon,'词汇与搭配'),true));
         const gaps=rows.filter(w=>w.kind==='phrases').map(w=>gapById.get(w.id)).filter(Boolean);
-        if(gaps.length)out.append(line(btn('搭配补全 · '+gaps.length+' 题中练 '+Math.min(10,gaps.length)+' 题',()=>round(pick(gaps,10),lexicon,'搭配补全'))));
+        if(gaps.length)actions.append(btn('搭配补全 · '+Math.min(10,gaps.length)+' 题',()=>round(pick(gaps,10),lexicon,'搭配补全')));
+        if(rows.length)out.append(actions);
         let limit=0;
         function more(){
           out.querySelector('.more-words')?.remove();
           for(const w of rows.slice(limit,limit+40)){
             const details=el('details',null,'word-entry');
-            details.append(el('summary',w.term+(data.log[w.id]?' · 已练':'')),el('strong',w.zh),el('p',w.example));
+            const summary=el('summary',null,'word-preview');
+            summary.append(el('strong',w.term),el('span',w.zh),el('span',data.log[w.id]?'✓ 已练':'未练','note'));
+            details.append(summary,el('p',w.example));
             out.append(details);
           }
           limit+=40;
@@ -235,7 +247,9 @@ window.createStudyCoach = function (ui) {
     const id=classify(section,q),s=skills[id];
     if(mark.kind==='blank'&&!last.flags?.[q.id])return;
     if(mark.score===q.points&&!last.flags?.[q.id]&&id!=='email')return;
-    const controls=line(btn('补课 · '+s.name,()=>study(id,back)),btn('练同考点 · '+s.name,()=>skillRun(id,back),true));
+    const retry=btn('练同考点 · '+s.name,()=>skillRun(id,back));
+    retry.classList.add('soft');
+    const controls=line(btn('补课 · '+s.name,()=>study(id,back)),retry);
     if(id==='email')controls.append(btn('检查这封邮件',()=>tools.checkText(q.prompt,last.answers?.[q.id]||'',back)));
     else controls.append(btn('问老师',()=>tools.tutor([section.passage,q.prompt,q.reference].filter(Boolean).join('\n'),back)));
     row.append(box('考点 · '+s.name,s.tip,controls));
@@ -243,14 +257,13 @@ window.createStudyCoach = function (ui) {
   function shortcuts(parent){
     parent.append(line(btn('考点专练',topics),btn('词汇与搭配',lexicon),btn('应用写作',tools.writing),btn('问老师',()=>tools.tutor('',home))));
   }
-  function dashboard(hero,intro,task,courseFirst){
+  function dashboard(intro,task,courseFirst){
     data=merge(data,read());
     const p=makePlan(),active=task.kind==='timed'||task.label==='继续摸底卷'||courseFirst;
     const main=intro.querySelector('.actions');
     const route=btn('今日计划 · '+routes[data.route]+'  ›',plan);route.setAttribute('aria-label','今日计划');route.classList.add('switch-route');
     const head=el('div',null,'hero-eyebrow');head.append(el('span','自主备考'),route);
     intro.prepend(head);
-    const nextInfo=intro.querySelector('.home-next'); if(nextInfo&&!courseFirst)nextInfo.hidden=true;
     const primary=main.querySelector('.primary');
     if(!active && (p.groupsList.length||p.seen.size||data.changed)){
       if(primary)primary.classList.remove('primary');
@@ -259,11 +272,7 @@ window.createStudyCoach = function (ui) {
       intro.querySelector('h1').textContent=p.items.length?'今天练 '+p.items.length+' 题':'今日练习已完成';
       intro.querySelector('.lead').textContent=p.items.length?'先练'+[...new Set(p.items.map(t=>'「'+skills[t.skill].name+'」'))].slice(0,2).join('、')+'。':'今天已练 '+p.today+' 题，复习会按作答情况安排。';
     }
-    const shelf=el('nav',null,'coach-tools');shelf.setAttribute('aria-label','自学工具');
-    for(const [name,fn] of [['考点专练',topics],['词汇与搭配',lexicon],['练写作',tools.writing],['错题与标记',mistakes],['学习报告',report],['问老师',()=>tools.tutor('',home)]])shelf.append(btn(name,fn));
-    hero.after(shelf);
   }
   const tools=window.createNotebook({el,btn,box,line,note,show,card,backup,home,legacy:ui.legacy,openLesson,get:()=>data,save,report,skills,letters,lessons,study,merge});
-  return {dashboard,report,plan,sync:tools.sync,explain,shortcuts};
+  return {dashboard,report,plan,topics,lexicon,mistakes,writing:tools.writing,tutor:()=>tools.tutor(),sync:tools.sync,explain,shortcuts};
 };
-

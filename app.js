@@ -85,10 +85,10 @@
     isComplete: (id) => course.lessons[id]?.complete, storageUnavailable });
   let vocabRound = null;
   const paperMode = window.PAPER_MODE.create({ el, button, heading, card, render, storageUnavailable, suggestLesson, reviewPractice,
-    coach: () => coach, enterPaper: () => { directory = 'papers'; }, backToPrep: openExamPrep });
+    studyNav, coach: () => coach, enterPaper: () => { directory = 'papers'; }, backToPrep: openExamPrep });
 
   const coach = window.createStudyCoach({
-    el, button, heading, card, course, paperMode, storageUnavailable, lessons, openLesson, legacy: (v) => normalize(v, lessons[0], true),
+    el, button, heading, card, course, paperMode, studyNav, storageUnavailable, lessons, openLesson, legacy: (v) => normalize(v, lessons[0], true),
     display(draw) { lesson = state = practiceMode = null; directory = 'coach'; coachScreen = draw; render(true); },
     backup() { directory = 'backup'; render(true); }, home: backToCourse, prep: openExamPrep,
   });
@@ -637,12 +637,11 @@
     const saved = nextLesson && course.lessons[nextLesson.id];
     const courseFirst = nextLesson && task.kind !== 'timed'
       && (saved || (task.kind === 'start' && Object.keys(course.lessons).length));
-    heading(null, '3＋证书英语备考', courseFirst ? '按当前进度接着学。' : task.note, intro);
-    const examStart = button('按题型找课', 'btn exam-start', () => { directory = 'course-topics'; render(true); });
-    const controls = [examStart];
+    heading(null, '3+证书英语备考', courseFirst ? '按当前进度接着学。' : task.note, intro);
+    const controls = [];
     let primary;
     let details;
-    if (nextLesson) {
+    if (nextLesson && task.kind !== 'timed') {
       const start = button(`${saved ? '继续' : '开始'}${nextLesson.number}`, 'btn foundation-start', () => openLesson(nextLesson));
       details = el('p', nextLesson.title, 'home-next');
       details.id = 'home-next';
@@ -651,18 +650,16 @@
         const name = (nextLesson.stepLabels || defaultStepLabels)[step];
         if (name) details.append(el('span', `第 ${step + 1} 步 · ${name}`, 'home-step'));
       }
-      start.setAttribute('aria-describedby', details.id);
+      if (courseFirst) start.setAttribute('aria-describedby', details.id);
       if (courseFirst) primary = start;
       else controls.unshift(start);
     }
     primary ||= button(task.label, 'btn', task.open);
     primary.classList.add('primary');
     intro.append(actionRow(primary, ...controls));
-    if (details) intro.append(details);
+    if (courseFirst && details) intro.append(details);
     const date = examDate();
     if (date) intro.append(date);
-    const mistakes = (courseFirst || task.kind !== 'mistakes') && paperMode.mistakeButton();
-    if (mistakes) intro.append(actionRow(mistakes));
     hero.append(intro, document.querySelector('#intro-art').content.cloneNode(true));
     card.append(hero);
     const learned = mainLessons.filter((item) => course.lessons[item.id]?.complete).length;
@@ -672,10 +669,21 @@
     meter.max = mainLessons.length;
     meter.value = learned;
     meter.setAttribute('aria-label', '正课完成进度');
-    strip.append(el('p', `已学完 ${learned} / ${mainLessons.length} 课 · 单元加练 ${practiced} / ${unitPractice.length} 节`, 'home-progress'), meter);
+    strip.append(el('p', `已学完 ${learned} / ${mainLessons.length} 课 · 加练 ${practiced} / ${unitPractice.length} 节`, 'home-progress'), meter);
     card.append(strip);
-    coach.dashboard(hero, intro, task, courseFirst);
-    studyNav(true);
+    coach.dashboard(intro, task, courseFirst);
+    const headingRow = el('div', null, 'home-heading');
+    headingRow.append(el('h2', '备考练习'), button('问老师', 'btn quiet', coach.tutor));
+    const primaryNav = el('nav', null, 'home-nav');
+    primaryNav.setAttribute('aria-label', '备考练习');
+    for (const area of [
+      studyAreas[3],
+      ['drills', '考点专练', '每轮 3 题', 'M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l9-9m-4 0v4h4', coach.topics],
+      ['words', '词汇与搭配', '单词和短语', studyAreas[0][3], coach.lexicon],
+      ['errors', '错题与标记', '回看与订正', 'M6 4h12v17l-6-4-6 4z M10 9h4', coach.mistakes],
+    ]) primaryNav.append(homeButton(...area));
+    strip.append(button('学习进度', 'btn quiet', () => visit('progress')));
+    card.append(headingRow, primaryNav);
 
     const review = el('details', null, 'practice-group home-review');
     review.append(el('summary', '复习已学内容'));
@@ -694,22 +702,31 @@
     if (eligibleNoticeTasks().length) review.append(actionRow(button(practiceLabel('noticeReview'), 'btn', () => openPractice('noticeReview'))));
 
     const list = el('section', null, 'course-list home-lessons');
-    const title = el('h2', '先从这三小课起步');
+    const title = el('h2', '基础课程与练习');
     title.id = 'lessons-title';
     list.setAttribute('aria-labelledby', title.id);
-    list.append(title, lessonRows(lessons.slice(0, 3)));
+    const foundations = el('nav', null, 'actions foundation-nav');
+    foundations.setAttribute('aria-label', '基础课程与练习');
+    for (const [id, label] of [studyAreas[0], ['course-topics','按题型找课'], studyAreas[1], studyAreas[2]]) {
+      foundations.append(button(label, 'btn', () => visit(id)));
+    }
+    list.append(title, foundations, lessonRows(lessons.slice(0, 3)));
     card.append(list);
     if (review.childElementCount > 1) card.append(review);
+    const utilities = actionRow(button('进度同步', 'btn quiet', coach.sync),
+      button('备份与恢复', 'btn quiet', () => visit('backup')));
+    utilities.classList.add('home-utilities');
+    card.append(utilities);
   }
 
   function lessonRows(items) {
     const rows = el('ol', null, 'course-rows');
-    items.forEach((item) => {
+    items.forEach((item, index) => {
       const previous = course.lessons[item.id];
       const row = el('li');
       const control = button(null, 'lesson-link', () => openLesson(item));
       control.dataset.lesson = item.id;
-      const num = el('span', String(lessons.indexOf(item) + 1).padStart(2, '0'), 'lesson-number');
+      const num = el('span', item.practiceUnit ? `加练 ${index + 1}` : String(mainLessons.indexOf(item) + 1).padStart(2, '0'), 'lesson-number');
       num.setAttribute('aria-hidden', 'true');
       const label = el('span', item.title, 'lesson-title');
       const status = el('span', previous?.complete ? '已完成' : previous ? '进行中' : '未开始', 'lesson-status');
@@ -772,22 +789,22 @@
     ['lessons', '课程目录', '按单元找课', 'M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z M20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z'],
     ['choices', '点选练习', '不用打字', 'M4 5h16v14H4z M8 12l2.5 2.5L16 9'],
     ['writing', '书写练习', '选做填空与邮件', 'M13.5 6.5l4 4 M4 20l1-5L16 4l4 4L9 19z'],
-    ['papers', '试卷', '限时模拟、看成绩', 'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6'],
+    ['papers', '试卷', '模拟考与专项', 'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6'],
     ['progress', '学习进度', '查看已学课程', 'M4 20h16 M7 16v-4 M12 16V8 M17 16V4'],
   ];
 
   function showCourseTopics() {
     heading('英语起步 · 课程', '按题型找课', '先选你容易丢分的题型，再学对应的方法。');
     card.setAttribute('aria-label', '按题型找课');
-    studyNav();
-    const list = el('section', null, 'course-list');
+    studyNav('lessons');
+    const list = el('section', null, 'topic-grid');
     for (const [, title, , ids] of examSections) {
       const candidates = lessons.filter(item => ids.includes(item.id));
       const pending = candidates.find(item => !course.lessons[item.id]?.complete);
       const target = pending || candidates[0];
       if (!target) continue;
       const row = el('section', null, 'exam-score-row');
-      row.append(el('h3', title), el('p', '对应正课：已完成 ' + candidates.filter(item => course.lessons[item.id]?.complete).length + ' / ' + candidates.length + ' 节', 'note'),
+      row.append(el('h2', title), el('p', '对应正课：已完成 ' + candidates.filter(item => course.lessons[item.id]?.complete).length + ' / ' + candidates.length + ' 节', 'note'),
         button((pending ? '补课：' : '复习：') + target.title, 'btn', () => openLesson(target, !pending)));
       list.append(row);
     }
@@ -806,6 +823,7 @@
   function showExamPrep() {
     heading(null, '按题型备考', '先摸底找弱项，再练专项或做一套限时卷。');
     card.setAttribute('aria-label', '按题型备考');
+    studyNav('papers');
     const routes = el('div', null, 'exam-routes');
     const addRoute = (title, text, control) => {
       const route = el('section', null, 'exam-route');
@@ -848,25 +866,33 @@
       button('查看练习成绩', 'btn', () => { directory = 'progress'; render(true); }));
   }
 
-  function studyNav(detailed = false) {
-    const nav = el('nav', null, detailed ? 'study-nav home-nav' : 'study-nav');
+  function visit(id) {
+    directory = id;
+    if (id === 'papers') paperMode.resetView();
+    render(true);
+  }
+
+  function homeButton(id, title, description, shape, open = () => visit(id)) {
+    const item = button(null, 'btn', open);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d', shape);
+    svg.append(path);
+    const caption = el('span', null, 'nav-caption');
+    caption.append(el('strong', title), el('span', description, 'nav-description'));
+    item.append(svg, caption);
+    item.setAttribute('aria-label', title);
+    return item;
+  }
+
+  function studyNav(active = directory) {
+    const nav = el('nav', null, 'study-nav');
     nav.setAttribute('aria-label', '学习分区');
-    const areas = detailed ? [...studyAreas,['sync','进度同步','换设备、做备份','M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 5l-3-3m0 6v-6h6']] : studyAreas;
-    for (const [id, title, description, shape] of areas) {
-      const item = button(title, 'btn', () => { if (id === 'sync') return coach.sync(); directory = id; if (id === 'papers') paperMode.resetView(); render(true); });
-      if (detailed) {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        const path = document.createElementNS(svg.namespaceURI, 'path');
-        path.setAttribute('d', shape);
-        svg.append(path);
-        const caption = el('span', null, 'nav-caption');
-        caption.append(el('strong', title), el('span', description, 'nav-description'));
-        item.replaceChildren(svg, caption);
-        item.setAttribute('aria-label', title);
-      }
-      if (directory === id) item.setAttribute('aria-current', 'page');
+    for (const [id, title] of studyAreas) {
+      const item = button(title, 'btn', () => visit(id));
+      if (active === id) item.setAttribute('aria-current', 'page');
       nav.append(item);
     }
     card.append(nav);
@@ -880,7 +906,7 @@
     heading('课程和试卷分开看', '学习进度', '你可以看学到哪儿、原创练习卷的成绩，或按题型找课。');
     card.setAttribute('aria-label', '学习进度');
     studyNav();
-    const overview = el('section', null, 'course-list');
+    const overview = el('section', null, 'course-list overview');
     overview.append(el('h2', `已学完 ${learned} / ${mainLessons.length} 课`));
     const bar = el('progress');
     bar.max = mainLessons.length;
@@ -889,17 +915,20 @@
     overview.append(bar, el('p', `进行中 ${started} 课 · 未开始 ${mainLessons.length - learned - started} 课`, 'note'),
       el('p', `单元加练已完成 ${practiced} / ${unitPractice.length} 节`, 'note'));
     const next = recommendedLesson();
-    if (next) overview.append(button(`${course.lessons[next.id] ? '继续' : '下一课：'}${next.title}`, 'btn primary', () => openLesson(next)));
-    if (window.STUDY_BACKUP) overview.append(button('备份与恢复', 'btn', () => { directory = 'backup'; render(true); }));
+    const controls = actionRow();
+    if (next) controls.append(button(`${course.lessons[next.id] ? '继续' : '下一课：'}${next.title}`, 'btn primary', () => openLesson(next)));
+    controls.append(button('学习报告', 'btn', coach.report), button('跨设备同步', 'btn', coach.sync));
+    if (window.STUDY_BACKUP) controls.append(button('备份与恢复', 'btn', () => visit('backup')));
+    overview.append(controls);
     card.append(overview);
 
     const topics = el('section', null, 'course-list');
     topics.append(el('h2', '按题型找课'), el('p', '如果某一类题容易卡住，可以先回去学对应的方法。完成课程不等于已经拿到卷面分。', 'note'));
-    const results = el('section', null, 'course-list');
+    const results = el('section', null, 'course-list overview');
     results.append(el('h2', '整卷成绩'));
-    overview.append(button('学习报告', 'btn', coach.report), button('跨设备同步', 'btn', coach.sync));
+    const grid = el('div', null, 'topic-grid');
     paperMode.showResults(results);
-    results.append(button('去试卷', 'btn', () => { directory = 'papers'; paperMode.resetView(); render(true); }));
+    results.append(actionRow(button('去试卷', 'btn', () => visit('papers'))));
     let previous;
     try { previous = JSON.parse(window.localStorage.getItem(examScoreKey)); } catch { /* Optional older record. */ }
     const oldScores = examSections.filter(([id, , max]) => typeof previous?.[id] === 'number' && previous[id] >= 0 && previous[id] <= max);
@@ -915,8 +944,9 @@
       row.append(el('h3', title), el('p', `对应正课：已完成 ${ids.filter(completed).length} / ${ids.length} 节`, 'note'));
       const pending = lessons.find((item) => ids.includes(item.id) && !completed(item.id));
       if (pending) row.append(button(`补课：${pending.title}`, 'btn', () => openLesson(pending)));
-      topics.append(row);
+      grid.append(row);
     }
+    topics.append(grid);
     card.append(topics);
   }
 
@@ -924,14 +954,15 @@
     const backup = window.STUDY_BACKUP;
     heading('留在你手上', '备份与恢复', '把学习记录存成一个本地文件。恢复只补本机没有的记录，不覆盖已有进度，不联网。');
     card.setAttribute('aria-label', '备份与恢复');
-    const panel = el('section', null, 'course-list');
+    studyNav('progress');
+    const panel = el('section', null, 'course-list overview');
     const note = feedback('backup-feedback');
     const details = el('p', '', 'note');
     let plan;
     let selection = 0;
     panel.append(el('h2', '本地学习记录'), el('p', '包括课程、复习、学习计划、专项记录、作文、试卷草稿与交卷记录。原点选练习的临时草稿不包含在内。请勿公开分享。', 'note'),
       el('p', '同一课已打开过就保留本机进度；同一套试卷的草稿与历史，分别只在本机没有时补入。新专项、作文与路线按每项较新的时间合并。恢复前建议关闭其他正在使用本站的标签页。', 'note'));
-    const download = button('下载备份文件', 'btn', () => {
+    const download = button('下载备份文件', 'btn primary', () => {
       try {
         const data = backup.exported(window.localStorage);
         const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
@@ -998,7 +1029,7 @@
     });
     const controls = el('div', null, 'written-form');
     controls.append(label, input, details, note, apply);
-    panel.append(download, controls, button('跨设备同步', 'btn', coach.sync));
+    panel.append(actionRow(download, button('跨设备同步', 'btn', coach.sync)), controls);
     card.append(panel);
     actions(button('回学习进度', 'btn', () => { directory = 'progress'; render(true); }));
   }
@@ -1103,29 +1134,29 @@
     choicesTitle.id = 'choice-practices-title';
     choices.setAttribute('aria-labelledby', choicesTitle.id);
     choices.append(choicesTitle, el('p', '不要求打字，从补全对话开始，也可以挑题型。以下都是原创练习。', 'note'));
-    const bridge = el('section', null, 'course-list');
+    const bridge = el('section', null, 'practice-card');
     const bridgeTitle = practiceTitle(practiceSets.bridge, '入门');
     bridgeTitle.id = 'bridge-title';
     bridge.setAttribute('aria-labelledby', bridgeTitle.id);
     bridge.append(bridgeTitle, el('p', '三道原创题，不是真题。先有中文提示，再试着只看英文。', 'note'),
-      button(practiceLabel('bridge'), 'btn', () => openPractice('bridge')));
+      button(practiceLabel('bridge'), 'btn primary', () => openPractice('bridge')));
     choices.append(bridge);
 
-    const context = el('section', null, 'course-list');
+    const context = el('section', null, 'practice-card');
     const contextTitle = practiceTitle(practiceSets.context, '入门');
     contextTitle.id = 'context-title';
     context.setAttribute('aria-labelledby', contextTitle.id);
     context.append(contextTitle, el('p', '三道原创题，练在句子里猜词义，不要求拼写。', 'note'),
-      button(practiceLabel('context'), 'btn', () => openPractice('context')),
-      button('进阶词汇 · 跨场景句中词义（10 题）', 'btn', () => openPractice('advancedContext')));
+      actionRow(button(practiceLabel('context'), 'btn', () => openPractice('context')),
+      button('进阶词汇 · 跨场景句中词义（10 题）', 'btn', () => openPractice('advancedContext'))));
     choices.append(context);
 
-    const reading = el('section', null, 'course-list');
+    const reading = el('section', null, 'practice-card');
     const readingTitle = practiceTitle(practiceSets.reading, '入门');
     readingTitle.id = 'reading-title';
     reading.setAttribute('aria-labelledby', readingTitle.id);
     reading.append(readingTitle, el('p', '第一次读短文？先跟着导学练怎么从原文找答案。', 'note'),
-      button(practiceLabel('readingStart'), 'btn primary', () => openPractice('readingStart')));
+      button(practiceLabel('readingStart'), 'btn', () => openPractice('readingStart')));
     const readingPractice = el('div', null, 'short-reading-practice');
     const readingList = el('ul', null, 'short-reading-list');
     readingPractice.append(el('h4', '已经会找线索？选一篇练', 'short-reading-heading'), readingList);
@@ -1145,7 +1176,7 @@
     reading.append(readingPractice);
     choices.append(reading);
 
-    const cloze = el('section', null, 'course-list');
+    const cloze = el('section', null, 'practice-card');
     const clozeTitle = practiceTitle(practiceSets.cloze, '入门');
     clozeTitle.id = 'cloze-title';
     cloze.setAttribute('aria-labelledby', clozeTitle.id);
@@ -1153,7 +1184,7 @@
       button(practiceLabel('cloze'), 'btn', () => openPractice('cloze')));
     choices.append(cloze);
 
-    const insert = el('section', null, 'course-list');
+    const insert = el('section', null, 'practice-card');
     const insertTitle = practiceTitle(practiceSets.insert, '入门');
     insertTitle.id = 'insert-title';
     insert.setAttribute('aria-labelledby', insertTitle.id);
@@ -1169,14 +1200,14 @@
     writingTitle.id = 'writing-practices-title';
     writing.setAttribute('aria-labelledby', writingTitle.id);
     writing.append(writingTitle, el('p', '选做，不影响入门。建议从写一个词，到补半句，再写一封短邮件；不用录音，也不单独考拼写。', 'note'));
-    const grammar = el('section', null, 'course-list');
+    const grammar = el('section', null, 'practice-card');
     const grammarTitle = practiceTitle(practiceSets.grammar, '书写');
     grammarTitle.id = 'grammar-title';
     grammar.setAttribute('aria-labelledby', grammarTitle.id);
     grammar.append(grammarTitle, el('p', '三处原创书写题，每空写一个词。选做，不影响入门进度。', 'note'),
       button(practiceLabel('grammar'), 'btn', () => openPractice('grammar')));
     writing.append(grammar);
-    const completion = el('section', null, 'course-list');
+    const completion = el('section', null, 'practice-card');
     const completionExtra = el('div', null, 'reading-extra');
     completionExtra.append(el('p', '第 88–90 课的延伸：识别时间、补地点问句，再核对空后已有的 of。', 'note'),
       button(practiceLabel('sentenceBridge'), 'btn', () => openPractice('sentenceBridge')));
@@ -1184,10 +1215,13 @@
       button(practiceLabel('sentence'), 'btn', () => openPractice('sentence')), completionExtra);
     writing.append(completion);
 
-    const email = el('section', null, 'course-list');
+    const email = el('section', null, 'practice-card');
     email.append(practiceTitle(practiceSets.email, '书写'), el('p', '一封原创短邮件，正文约 40 词。选做，写完自己对照，不自动评分。', 'note'),
       button(practiceLabel('email'), 'btn', () => openPractice('email')));
-    writing.append(email);
+    const letters = el('section', null, 'practice-card');
+    letters.append(el('h3', '应用写作'), el('p', '30 个邮件情境，配有参考写法和语言自查。', 'note'),
+      button('练写作', 'btn', coach.writing));
+    writing.append(email, letters);
     card.append(writing);
   }
 
@@ -1372,7 +1406,8 @@
     });
     const advance = el('div', null, 'next-action');
     advance.append(next, nextNote);
-    actions(advance, button('回看例句', 'btn', () => go('example')), reset);
+    controls.append(reset);
+    actions(advance, button('回看例句', 'btn', () => go('example')));
   }
 
   function checkTransfer() {
@@ -1390,6 +1425,7 @@
     });
   }
 
+  let stopReadingMeasure;
   function showChoice(task, { id, nextLabel, backLabel, passed, pass, advance, back, waitingText, onHint }) {
     heading(null, task.title || '换个名字，还认得吗？', task.prompt);
     const questionHeading = card.querySelector('h1');
@@ -1540,7 +1576,7 @@
           for (const item of controls.values()) delete item.dataset.result;
           control.dataset.result = 'retry';
           onHint?.();
-          tell(note, task.hints?.[option.id] || option.hint || '再读一遍空格前后的句子。', 'hint');
+          tell(note, '不对，再试试。' + (task.hints?.[option.id] || option.hint || '再读一遍空格前后的句子。'), 'hint');
           return;
         }
         const focusWasHere = document.activeElement === control;
@@ -1561,6 +1597,19 @@
       readingJumps.append(button('回看原文', 'btn reading-jump', () => focusReadingTarget(passageTitle)));
       workspace.insertBefore(toAnswers, passageTitle.parentElement);
       workspace.append(readingJumps);
+      const passage = passageTitle.parentElement;
+      const measure = () => {
+        const short = passage.offsetHeight + masthead.offsetHeight + 48 <= window.innerHeight;
+        toAnswers.hidden = readingJumps.hidden = short;
+      };
+      const readingSize = new ResizeObserver(measure);
+      readingSize.observe(passage);
+      window.addEventListener('resize', measure);
+      stopReadingMeasure = () => {
+        window.removeEventListener('resize', measure);
+        readingSize.disconnect();
+      };
+      measure();
     }
     answerArea.append(options, note, gate);
     card.append(answerArea);
@@ -2090,8 +2139,11 @@
     progress.classList.toggle('lesson-progress-text', inLesson);
     if (inLesson) progress.setAttribute('aria-hidden', 'true');
     else progress.removeAttribute('aria-hidden');
+    stopReadingMeasure?.();
+    stopReadingMeasure = null;
+    paperMode.leaveWorkspace();
     card.classList.remove('on-paper','on-coach');
-    card.replaceChildren();
+    card.replaceChildren(progress);
     if (practiceMode) {
       const set = practiceSets[practiceMode];
       const { index } = practiceDrafts[practiceMode];
@@ -2128,11 +2180,16 @@
       else card.append(note);
     }
     if (moveFocus) {
-      card.querySelector('h1').focus({ preventScroll: true });
+      const destination = card.querySelector('.paper-sheet:not([hidden]) h2') || card.querySelector('h1');
+      destination.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }
 
+  const masthead = returnHome.parentElement;
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--header-height', masthead.offsetHeight + 'px');
+  }).observe(masthead);
   returnHome.addEventListener('click', backToCourse);
   window.addEventListener('pagehide', stopAudio);
   const linkedLesson = lessons.find(item => location.hash === `#lesson=${item.id}`);
@@ -2144,4 +2201,3 @@
     render(false);
   }
 })();
-
