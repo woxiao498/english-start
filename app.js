@@ -71,7 +71,7 @@
   ];
   const screens = ['example', 'build', 'transfer', 'done'];
   const defaultStepLabels = ['先看一句', '拼一句', '认一句'];
-  const examTopics = window.EXAM_FOCUS || [];
+  const examTopics = window.EXAM_FOCUS.filter(topic => !window.EXAM_FIT.groups.includes(topic));
   let activeAudio = null;
   let lesson = null;
   let state = null;
@@ -835,6 +835,7 @@
     const start = paperMode.diagnosticButton(true);
     start.classList.add('primary');
     addRoute('摸底诊断', '26 题 · 按失分回课', start);
+    addRoute('按卷面练', '9 组 · 独立作答', button('选卷面练习', 'btn', paperMode.openFit));
     const advanced = [...paperMode.highScoreTimed, ...paperMode.highScoreWritten];
     if (advanced.length) {
       const count = advanced.reduce((sum, paper) => sum + paper.sections[0].questions.length, 0);

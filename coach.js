@@ -161,6 +161,7 @@ window.createStudyCoach = function (ui) {
       const routeEvidence=p.groupsList.find(g=>g.id===top);
       if (routeEvidence)card.append(note('推荐依据 · '+skills[top].name+' 已答 '+routeEvidence.total+' 题，答错 '+(routeEvidence.total-routeEvidence.right)+' 题。'));
       card.append(box('补一课 · '+skills[top].name,skills[top].tip,btn('看讲解再练',()=>study(top,plan))));
+      card.append(box('按卷面练','整篇阅读、语法填空和完成句子等 9 组练习。交卷后按失分选下一组，单独记录成绩。',btn('选卷面练习',paperMode.openFit)));
       if(data.route===0){const next=lessons.find(l=>!l.practiceUnit&&!course.lessons[l.id]?.complete);if(next)card.append(box('基础课程',next.title,btn('继续学课',()=>openLesson(next))));}
       if(data.route===2)card.append(box('限时训练',p.d>=0&&p.d<=2?'临考优先回顾错题，保持熟悉的节奏。':'可选一组限时长文，整套模考建议预留两小时。',line(btn('选冲高分专项',paperMode.openHighScore),btn('选模考卷',paperMode.openMockList))));
       card.append(line(btn('错题与标记',mistakes),btn('全部考点',topics),btn('练写作',tools.writing)));

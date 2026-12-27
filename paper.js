@@ -256,7 +256,7 @@ window.PAPER_MODE = (() => {
       for (const paper of timed) {
         if (get(paper).draft?.deadline <= Date.now() && settleMock(paper, latest(paper))) submitted = true;
       }
-      if (submitted && (card.querySelector('.mock-board') || card.querySelector('.high-score-board'))) render(false);
+      if (submitted && card.querySelector('.mock-board, .high-score-board, .fit-rows')) render(false);
       if (!liveClock?.isConnected) return;
       const record = get(selected);
       if (record.last) return openResults(selected);
@@ -511,6 +511,76 @@ window.PAPER_MODE = (() => {
       appendMistakeButton();
       card.append(button('返回模拟考', 'btn', openMockList));
     }
+    function openFit() {
+      enterPaper?.();
+      change('fit');
+    }
+    const fitGroups = window.EXAM_FIT.groups;
+    function fitList() {
+      const { paper } = window.EXAM_FIT;
+      const stored = readRecords() || entries;
+      for (const item of mocks) settleMock(item, latest(item, stored));
+      const report = submittedMocks(entries)[0];
+      const parts = report && summarize(report.paper, report.result).sections;
+      const rows = fitGroups.map(group => {
+        const section = group.sections[0];
+        const record = latest(group, stored);
+        const last = attempts(record)[0];
+        const index = report?.paper.sections.findIndex(s => s.id === section.id) ?? -1;
+        const newer = last && (index < 0 || last.at >= report.result.at);
+        const stats = newer ? summarize(group, last).sections[0] : parts?.[index];
+        const source = newer ? '分项练习' : stats ? '卷 ' + report.paper.title.slice(-2) : '';
+        const reason = stats && [
+          stats.knownLoss && '已答失分 ' + format(stats.knownLoss) + ' 分',
+          stats.blank && '未答 ' + stats.blank + ' 题',
+          stats.pending && '待核对 ' + stats.pending + ' 分'
+        ].filter(Boolean).join(' · ');
+        return { group, section, record, stats, source, reason, review: newer ? group : report?.paper };
+      });
+      const choose = score => rows.filter(row => score(row) > 0).sort((a, b) => score(b) - score(a))[0];
+      const pick = rows.find(row => row.record.draft) || choose(row => row.stats?.pending)
+        || choose(row => row.stats?.knownLoss) || choose(row => row.stats?.blank)
+        || rows.find(row => !row.stats && row.section.id === 'grammar') || rows.find(row => !row.stats);
+      const again = (group, label) => button(label, 'btn primary', () => { latest(group); start(group); });
+      heading('原创练习 · 不限时', '按卷面练', '按试卷题号分成 9 组。先独立作答，交卷后看解析。建议用时共 110 分钟，整卷另留 10 分钟检查。');
+      studyNav('papers');
+      if (pick) {
+        const { group, section, record, stats, source, reason, review } = pick;
+        const panel = el('section', null, 'paper-panel fit-next');
+        const resume = !!record.draft;
+        const check = !resume && stats?.pending;
+        const title = resume ? '继续上次' : check ? '先核对' : '建议先练';
+        const tip = resume ? '已答 ' + section.questions.filter(q => answered(q, record.draft)).length + ' / ' + section.questions.length + ' 题，接着上次的答案写。'
+          : reason ? source + ' · ' + reason : section.id === 'grammar' ? '在一篇短文里独立写出 10 个答案，试试不看选项能写对几个。' : '这组还没有作答记录。';
+        panel.append(el('h2', title + ' · ' + section.title.replace(/^[Ⅰ-Ⅶ]+ /, '')), el('p', tip, 'note'));
+        if (check) {
+          const part = review.sections.find(s => s.id === section.id);
+          const q = part.questions.find(q => scoreQuestion(q, get(review).last).kind === 'pending');
+          panel.append(button('去核对答案', 'btn primary', () => openResults(review, part.id, q.id)));
+        } else {
+          panel.append(again(group, resume ? '继续作答' : record.last ? '重做这组' : '开始这组'));
+        }
+        card.append(panel);
+      }
+      const list = el('ul', null, 'practice-rows fit-rows');
+      for (const { group, section, record, stats, source, reason } of rows) {
+        const row = el('li', null, 'practice-row');
+        const name = el('div');
+        const qs = section.questions;
+        const range = qs.length > 1 ? qs[0].id + '–' + qs.at(-1).id : qs[0].id;
+        name.append(el('strong', section.title), el('span', '第 ' + range + ' 题 · ' + maxPoints(group) + ' 分 · ' + group.suggestedMinutes + ' 分钟', 'practice-meta'));
+        if (record.draft) name.append(el('span', '分项练习进行中', 'practice-meta'));
+        else if (stats) name.append(el('span', source + ' · ' + (reason || '已得满分'), 'practice-meta'));
+        row.append(name, prepButton(group, group.title, true));
+        list.append(row);
+      }
+      card.append(list);
+      const full = el('section', null, 'paper-panel');
+      full.append(el('h2', '整卷自测 · 新材料'), el('p', '第 16 卷与上面 9 组题目不同。61 题，满分 150 分。开始后连续计时 120 分钟，交卷后仅可查看和订正。', 'note'),
+        prepButton(paper, paper.title));
+      card.append(full, button('返回试卷列表', 'btn', () => change('list')));
+    }
+
     function mockList() {
       const stored = readRecords();
       for (const paper of mocks) settleMock(paper, latest(paper, stored));
@@ -527,6 +597,7 @@ window.PAPER_MODE = (() => {
         const row = el('div', null, 'mock-row');
         const status = record.last ? (record.last.timedOut ? '到时交卷' : '已交卷') : record.draft ? '进行中' : '未使用';
         const title = el('strong', paper.title);
+        if (paper === window.EXAM_FIT.paper) title.append(el('span', '篇章训练', 'mock-high-score-tag'));
         if (inMockHighScore(paper)) title.append(el('span', '高分验收卷', 'mock-high-score-tag'));
         row.append(title, el('span', status, 'note'));
         if (record.last) row.append(button(`查看${paper.title}成绩`, 'btn', () => openResults(paper)));
@@ -613,6 +684,9 @@ window.PAPER_MODE = (() => {
         mockPanel.append(el('h2', '限时模拟考'), el('p', '61 题 · 150 分 · 120 分钟', 'note'), button('进入模拟考', 'btn primary', openMockList));
         directory.append(mockPanel);
       }
+      const fitPanel = el('section', null, 'paper-panel');
+      fitPanel.append(el('h2', '按卷面练'), el('p', '9 组 · 读整篇文章，自己写答案', 'note'), button('选卷面练习', 'btn', openFit));
+      directory.append(fitPanel);
       if (highScore.length) {
         const highPanel = el('section', null, 'paper-panel');
         highPanel.append(el('h2', '冲高分专项'), el('p', `限时长文 ${highScoreTimed.length} 组 · 书面题 ${highScoreWritten.length} 组`, 'note'),
@@ -701,11 +775,24 @@ window.PAPER_MODE = (() => {
       card.append(layout, sheet);
       let lastQuestion;
       const source = section.passage && el('div', section.passage, 'speech paper-text passage-pane');
+      const gaps = new Map();
       const scrollToItem = (target) => {
         target.focus({ preventScroll: true });
         target.scrollIntoView({ block: 'start' });
       };
       if (source) {
+        if (paper === window.EXAM_FIT.paper || fitGroups.includes(paper)) {
+          const chunks = section.passage.split(/(\[\d+\] ____)/);
+          if (chunks.length > 1) {
+            source.replaceChildren();
+            chunks.forEach((chunk, i) => {
+              if (i % 2 === 0) return source.append(chunk);
+              const gap = el('span', chunk, 'passage-gap');
+              gaps.set(chunk.slice(1, chunk.indexOf(']')), gap);
+              source.append(gap);
+            });
+          }
+        }
         source.lang = 'en';
         source.tabIndex = 0;
         source.setAttribute('role', 'region');
@@ -715,8 +802,10 @@ window.PAPER_MODE = (() => {
         const controls = el('nav', null, 'paper-jumps');
         controls.setAttribute('aria-label', '原文与答题区');
         controls.append(button('原文', 'btn', () => {
-          layout.scrollTop = 0;
           source.focus({ preventScroll: true });
+          const gap = gaps.get(current.id);
+          if (gap) gap.scrollIntoView({ block: 'center' });
+          else layout.scrollTop = 0;
         }), button('题目', 'btn', () => scrollToItem(lastQuestion)));
         tools.append(controls);
       }
@@ -824,10 +913,14 @@ window.PAPER_MODE = (() => {
       const fields = Array.from(answers.querySelectorAll('fieldset'));
       const paint = () => {
         lastQuestion = fields[section.questions.indexOf(current)];
+        for (const [id, gap] of gaps) {
+          if (id === current.id) gap.setAttribute('aria-current', 'true');
+          else gap.removeAttribute('aria-current');
+        }
         for (const field of fields) field.toggleAttribute('data-current', field === lastQuestion);
         prev.disabled = current === all[0];
         next.textContent = current === all.at(-1) ? '交卷' : '下一题';
-        show.textContent = sheet.hidden ? current.id + '/' + all.length + ' 答题卡' : '收起答题卡';
+        show.textContent = sheet.hidden ? (all.indexOf(current) + 1) + '/' + all.length + ' 答题卡' : '收起答题卡';
       };
       for (const [i, q] of section.questions.entries()) {
         const f = fields[i];
@@ -844,6 +937,7 @@ window.PAPER_MODE = (() => {
       const syncPosition = (event) => {
         if (sheet.hidden && bar.isConnected) {
           const pane = event.currentTarget;
+          if (gaps.size && document.activeElement === source && pane === layout) return;
           const bounds = pane.getBoundingClientRect();
           const probe = bounds.top + Math.min(90, bounds.height * 0.3);
           const focused = fields.findIndex(field => field.contains(document.activeElement));
@@ -884,7 +978,7 @@ window.PAPER_MODE = (() => {
       const last = history[resultIndex];
       if (!last) return list();
       last.review ||= {};
-      heading(paperTitle(selected), '整卷成绩', '这是本卷的参考得分，不是官方成绩，也不会折算到课程进度。开放题在参考答案旁核对。');
+      heading(paperTitle(selected), fitGroups.includes(selected) ? '分项成绩' : '整卷成绩', '这是本卷的参考得分，不是官方成绩，也不会折算到课程进度。开放题在参考答案旁核对。');
       if (last.timedOut) card.append(el('p', '考试时间已到，系统已交卷。', 'gate-note'));
       const switcher = el('nav', null, 'paper-sections');
       switcher.setAttribute('aria-label', '同一试卷的交卷记录');
@@ -954,8 +1048,8 @@ window.PAPER_MODE = (() => {
         if (first) first.panel.open = true;
       });
       function update() {
-        for (const { section, followUp, lesson } of followUps) {
-          followUp.hidden = !lesson || !section.questions.some((q) => {
+        for (const { section, followUp } of followUps) {
+          followUp.hidden = !followUp.childElementCount || !section.questions.some((q) => {
             const mark = scoreQuestion(q, last);
             return mark.kind !== 'pending' && mark.score < q.points;
           });
@@ -998,9 +1092,14 @@ window.PAPER_MODE = (() => {
         const lesson = (['dialogue','words'].includes(section.id) || selected.id === 'mixed-b' || section.questions.every(q => q.lessonId)) ? null : suggestLesson?.(section.id, practice);
         if (lesson) followUp.append(el('p', '先看错在哪里，再补课或直接复练。', 'note'), lesson);
         if (practice) followUp.append(button(practice.label, 'btn', practice.run));
+        if (mocks.includes(selected)) {
+          const group = fitGroups.find(g => g.sections[0].id === section.id);
+          if (group) followUp.append(button(get(group).draft ? '继续这组卷面练习' : get(group).last ? '重做这组卷面练习' : '换一组卷面练习',
+            'btn soft', () => { latest(group); start(group); }));
+        }
         panel.append(followUp);
         const rows = [];
-        followUps.push({ section, followUp, lesson, panel, rows });
+        followUps.push({ section, followUp, panel, rows });
         if (section.passage) {
           const original = el('details', null, 'paper-source');
           original.append(el('summary', '看这部分原文'), el('div', section.passage, 'speech paper-text'));
@@ -1024,9 +1123,19 @@ window.PAPER_MODE = (() => {
           head.append(status, badge);
           const pair = el('div', null, 'answer-pair');
           pair.append(el('p', '你的答案：' + displayed, 'paper-text'));
-          if (ref) pair.append(el('p', '参考答案：' + ref, 'paper-text'));
+          if (ref) pair.append(el('p', '参考答案：' + (q.explanation ? q.accepted[0] : ref), 'paper-text'));
           row.append(head, promptNode(q), pair);
-          if (q.options && q.reference) row.append(el('p', '解析 · ' + q.reference, 'note'));
+          if (q.explanation) {
+            if (q.example) row.append(el('p', q.example, 'paper-text'));
+            row.append(el('p', '解析 · ' + q.explanation, 'note'));
+            if (q.accepted.length > 1) {
+              const variants = el('details', null, 'answer-variants');
+              const list = el('ul');
+              for (const answer of q.accepted.slice(1)) list.append(el('li', answer));
+              variants.append(el('summary', '其他参考写法'), list);
+              row.append(variants);
+            }
+          } else if (q.options && q.reference) row.append(el('p', '解析 · ' + q.reference, 'note'));
           if (last.flags?.[q.id]) status.prepend('★ ');
           const paperForReview = selected, savedIndex = resultIndex;
           const back = () => openResults(paperForReview, section.id, q.id, savedIndex);
@@ -1076,6 +1185,12 @@ window.PAPER_MODE = (() => {
         card.append(panel);
       }
       update();
+      if (fitGroups.includes(selected)) {
+        const group = selected;
+        card.append(button('返回卷面练习', 'btn primary', openFit),
+          button(get(group).draft ? '继续这组' : '重做这组', 'btn', () => { latest(group); start(group); }));
+        return;
+      }
       if (inHighScore(selected)) {
         card.append(button('返回冲高分专项', 'btn primary', openHighScore));
         if (!selected.minutes) card.append(button(get(selected).draft ? '继续这组' : '重做这组（不计时）', 'btn', () => start(selected)));
@@ -1083,7 +1198,7 @@ window.PAPER_MODE = (() => {
         return;
       }
       if (selected.minutes) {
-        card.append(button('返回模拟考', 'btn primary', openMockList), mockReviewButton());
+        card.append(button('返回模拟考', 'btn primary', openMockList), button('按卷面练', 'btn', openFit), mockReviewButton());
         appendMistakeButton();
         if (backToPrep) card.append(button('回备考页', 'btn', backToPrep));
         return;
@@ -1113,9 +1228,9 @@ window.PAPER_MODE = (() => {
     }
     return {
       allPapers: [...forms, ...topics, ...mocks, ...highScore], scoreQuestion, openResults, openMockList,
-      leaveWorkspace,
+      leaveWorkspace, openFit,
       resetView() { view = 'list'; },
-      show() { ({ list, work, confirm, result, mocks: mockList, highScoreList, mockReview, mistakes: showMistakes })[view](); },
+      show() { ({ list, work, confirm, result, fit: fitList, mocks: mockList, highScoreList, mockReview, mistakes: showMistakes })[view](); },
       mockButton() { return mocks.length ? button('进入模拟考', 'btn primary', openMockList) : null; },
       openHighScore,
       highScoreTimed,
